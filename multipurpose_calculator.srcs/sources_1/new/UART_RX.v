@@ -1,5 +1,5 @@
 module UART_RX(
-input clk, rst, start, Basys_RX, 
+input clk, rst, Basys_RX, 
 output reg [7:0] data,
 output reg rx_done,
 output reg rx_error
