@@ -75,7 +75,7 @@ module graphic_left_display(
     
     wire [63:0] rngy_ascii;
     q16_16_to_ascii q16_16_to_ascii_instance_rngy(
-        .value(rngy),
+        .value(rngy * 5),
         .ascii_out(rngy_ascii)
     );
     
@@ -676,7 +676,7 @@ module graphic_left_display(
                             rngx <= (rngx > 40960) ? 40960 : rngx + 8192;
                         end
                         3'b100: begin
-                            rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
+                            rngx <= (rngx == (1000 << 16)) ? (1000 << 16) : rngx + (5 << 16);
                         end
                     endcase
                     // to be filled
@@ -722,7 +722,7 @@ module graphic_left_display(
                             rngy <= (rngy > 393215) ? 393215 /* 6 */ : rngy + 78643;
                         end
                         3'b100: begin
-                            rngy <= (rngy == (10 << 16)) ? (10 << 16) : rngy + (1 << 16);
+                            rngy <= (rngy == (200 << 16)) ? (200 << 16) : rngy + (1 << 16);
                         end
                     endcase
                     // to be filled

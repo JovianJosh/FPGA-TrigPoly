@@ -54,6 +54,16 @@ module graphic_right_display(
         end
     endfunction
     
+    wire [63:0] reversed_expression;
+    assign reversed_expression[7:0] = expression[63:56];
+    assign reversed_expression[15:8] = expression[55:48];
+    assign reversed_expression[23:16] = expression[47:40];
+    assign reversed_expression[31:24] = expression[39:32];
+    assign reversed_expression[39:32] = expression[31:24];
+    assign reversed_expression[47:40] = expression[23:16];
+    assign reversed_expression[55:48] = expression[15:8];
+    assign reversed_expression[63:56] = expression[7:0];
+    
     /* Clocking */
     wire clk_25mhz, clk_1000hz;
     clock_divider unit_25mhz (basys_clock, 1, clk_25mhz);
@@ -221,24 +231,28 @@ module graphic_right_display(
     wire arctan_is_close = (arctan_abs_diff < zoom_y); // check if |computed_y_arctan - val_y| < zoom_y
     
 //    /* Compute polynom */
-//    wire signed [31:0] computed_y_polynom_async;
-//    wire polynom_rst = 0;
-//    wire polynom_done_flag;
+    wire signed [31:0] computed_y_polynom_async;
+    wire polynom_rst = 0;
+    wire polynom_done_flag;
     
-//    polynom_computer polynom_instance(
-//        .raw_expr(expression),
-//        .x(val_x),
-//        .res(computed_y_polynom_async)
-//    );
+    polynom_computer_fsm polynom_instance(
+        .basys_clock(basys_clock),
+        .rst(polynom_rst),
+        .start(1),
+        .raw_expr(reversed_expression),
+        .x(val_x),
+        .res(computed_y_polynom_async),
+        .done(polynom_done_flag)
+    );
     
-//    reg signed [31:0] computed_y_polynom; // Q16.16
-//    always @(posedge clk_25mhz) begin
-//        computed_y_polynom <= computed_y_polynom_async;
-//    end
+    reg signed [31:0] computed_y_polynom; // Q16.16
+    always @(posedge clk_25mhz) begin
+        computed_y_polynom <= computed_y_polynom_async;
+    end
     
-//    wire signed [31:0] polynom_diff = computed_y_polynom - val_y;
-//    wire signed [31:0] polynom_abs_diff = polynom_diff[31] ? -polynom_diff : polynom_diff;
-//    wire polynom_is_close = (polynom_abs_diff < zoom_y); // check if |computed_y_polynom - val_y| < zoom_y
+    wire signed [31:0] polynom_diff = computed_y_polynom - val_y;
+    wire signed [31:0] polynom_abs_diff = polynom_diff[31] ? -polynom_diff : polynom_diff;
+    wire polynom_is_close = (polynom_abs_diff < zoom_y); // check if |computed_y_polynom - val_y| < zoom_y
     
     always @(posedge clk_25mhz) begin
         if (grid_row_idx == 7) begin
@@ -274,9 +288,9 @@ module graphic_right_display(
                 3'b011: begin
                     if (arctan_is_close) begin oled_colour <= 16'b11111_000000_00000; end
                 end
-//                3'b100: begin
-//                    if (polynom_is_close) begin oled_colour <= 16'b11111_000000_00000; end
-//                end
+                3'b100: begin
+                    if (polynom_is_close) begin oled_colour <= 16'b11111_000000_00000; end
+                end
             endcase
             
         end
