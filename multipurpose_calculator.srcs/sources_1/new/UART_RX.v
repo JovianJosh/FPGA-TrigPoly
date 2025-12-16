@@ -1,4 +1,4 @@
-module UART_RX(
+module UART_RX_16x(
 input clk, rst, Basys_RX, 
 output reg [7:0] data,
 output reg rx_done,
@@ -20,13 +20,16 @@ output reg rx_error
    
     reg [1:0] state = IDLE;
     reg [3:0] oversample = 0;
-    reg [15:0] samples = 0;
     reg [2:0] data_count = 0;
-              
+    
+    reg sample6, sample7, sample8, sample9, sample10;
+                  
     function reg majority_vote;
-        input a,b,c;
+        input a,b,c,d,e;
+        reg [2:0] sum;
         begin
-            majority_vote = (a&b)|(b&c)|(a&c);
+            sum = a + b + c + d + e;
+            majority_vote = (sum >= 3);
         end
     endfunction
     
@@ -51,13 +54,20 @@ output reg rx_error
 		end
 		START: begin 
 		    if (oversample == 0) begin
-                samples[7] <= 0;
-                samples[8] <= 0;
-                samples[9] <= 0;
+		        sample6 <= 0;
+                sample7 <= 0;
+                sample8 <= 0;
+                sample9 <= 0;
+                sample10 <= 0;
             end
 			oversample <= oversample + 1;
+			if (oversample == 6) sample6 <= Basys_RX;
+			if (oversample == 7) sample7 <= Basys_RX;
+            if (oversample == 8) sample8 <= Basys_RX;
+            if (oversample == 9) sample9 <= Basys_RX;
+            if (oversample == 10) sample10 <= Basys_RX;
 			if (oversample == 15) begin
-				if (!majority_vote(samples[7], samples[8], samples[9])) begin
+				if (!majority_vote(sample6, sample7, sample8, sample9, sample10)) begin
 					oversample <= 0;
 					state <= DATA;
 				end
@@ -67,23 +77,25 @@ output reg rx_error
 					state <= IDLE;
 				end
 			end
-			else begin
-				if (oversample == 7 || oversample == 8 || oversample == 9)
-				begin
-                    samples[oversample] <= Basys_RX;
-                end
-			end
 		end
+		
 		DATA: begin
 		    if (oversample == 0) begin
-		        samples[7] <= 0;
-		        samples[8] <= 0;
-		        samples[9] <= 0;
+		        sample6 <= 0;
+		        sample7 <= 0;
+		        sample8 <= 0;
+		        sample9 <= 0;
+		        sample10 <= 0;
 		    end
 		    
             oversample <= oversample + 1;
+            if (oversample == 6) sample6 <= Basys_RX;
+		    if (oversample == 7) sample7 <= Basys_RX;
+            if (oversample == 8) sample8 <= Basys_RX;
+            if (oversample == 9) sample9 <= Basys_RX;
+            if (oversample == 10) sample10 <= Basys_RX;
 			if (oversample == 15) begin
-				data[data_count] <= majority_vote(samples[7], samples[8], samples[9]);
+				data[data_count] <= majority_vote(sample6, sample7, sample8, sample9, sample10);
 				oversample <= 0;
 				if (data_count == 7) begin
 					state <= STOP;
@@ -93,34 +105,28 @@ output reg rx_error
                     state <= DATA;
 			    end
 			end
-			else begin
-				if (oversample == 7 || oversample == 8 || oversample == 9)
-				begin
-                    samples[oversample] <= Basys_RX;
-                    state <= DATA;
-                end
-			end
 		end
 		STOP: begin
 		    if (oversample == 0) begin
-                samples[7] <= 0;
-                samples[8] <= 0;
-                samples[9] <= 0;
+		        sample6 <= 0;
+                sample7 <= 0;
+                sample8 <= 0;
+                sample9 <= 0;
+                sample10 <= 0;
             end
 			oversample <= oversample + 1;
+			if (oversample == 6) sample6 <= Basys_RX;
+		    if (oversample == 7) sample7 <= Basys_RX;
+            if (oversample == 8) sample8 <= Basys_RX;
+            if (oversample == 9) sample9 <= Basys_RX;
+            if (oversample == 10) sample10 <= Basys_RX;
 			if (oversample == 15) begin
-				if (majority_vote(samples[7], samples[8], samples[9])) begin
+				if (majority_vote(sample6, sample7, sample8, sample9, sample10)) begin
 					oversample <= 0;
 					rx_done <= 1;
 				end
 				else rx_error <= 1;
 				state <= IDLE;
-			end
-			else begin
-				if (oversample == 7 || oversample == 8 || oversample == 9)
-				begin
-                    samples[oversample] <= Basys_RX;
-                end
 			end
 		end
 		default: state <= IDLE;
