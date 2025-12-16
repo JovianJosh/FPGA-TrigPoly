@@ -25,7 +25,7 @@ module uart_main(
     input rst,
     input Basys_RX,
     output reg done,
-    output reg [7:0] leds = 8'b1111_1111
+    output reg [9:2] leds
     );
     wire [7:0] data;
     wire receive_done;
@@ -41,8 +41,17 @@ module uart_main(
     
     always @ (posedge basys_clock)
     begin
-        leds <= data;
-        done <= receive_done;
+        if (rst) begin
+            leds <= 8'b11111111;
+            done <= 0;
+        end
+        else if (receive_done) begin
+            leds <= data;
+            done <= 1;
+        end else begin
+            leds <= leds;
+            done <= done;
+        end
     end
         
 endmodule

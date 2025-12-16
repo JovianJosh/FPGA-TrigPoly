@@ -1,40 +1,24 @@
-import lgpio
+import serial
 import time
 
-gpio = lgpio.gpiochip_open(0)
+# Setup hardware UART
+ser = serial.Serial(
+    port='/dev/serial0',  # or '/dev/ttyAMA0' for older Pi
+    baudrate=115200,
+    parity=serial.PARITY_NONE,
+    stopbits=serial.STOPBITS_ONE,
+    bytesize=serial.EIGHTBITS,
+    timeout=1
+)
 
-TX = 23
-RX = 24
-baud = 115200
-bit_time = 1.0 / baud
-rst_pin = 25
+# Send data via hardware UART
+print("Sending 'A' to UART")
+ser.write(b'A')  # Send byte 'A'
 
-lgpio.gpio_claim_output(gpio, TX)
-lgpio.gpio_claim_input(gpio, RX)
-lgpio.gpio_claim_output(gpio, rst_pin)
+# Optional: Read response
+# response = ser.read()
+# print(f"Received: {response}")
 
-def uart_write_byte(b):
-    # Start bit
-    lgpio.gpio_write(gpio, TX, 0)
-    time.sleep(bit_time)
-
-    # Data bits (LSB first)
-    for i in range(8):
-        bit = (b >> i) & 1
-        lgpio.gpio_write(gpio, TX, bit)
-        time.sleep(bit_time)
-
-    # Stop bit
-    lgpio.gpio_write(gpio, TX, 1)
-    time.sleep(bit_time)
-
-print("Set RST pin")
-lgpio.gpio_write(gpio, rst_pin, 1)
-time.sleep(2)
-print("Clear RST pin")
-lgpio.gpio_write(gpio, rst_pin, 0)
-print("Write A to UART")
-uart_write_byte(ord('A'))
-
-print("Close")
-lgpio.gpiochip_close(gpio)
+# Cleanup
+ser.close()
+print("Done")

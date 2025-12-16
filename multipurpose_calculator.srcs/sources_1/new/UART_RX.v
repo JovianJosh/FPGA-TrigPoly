@@ -16,16 +16,14 @@ output reg rx_error
     parameter IDLE = 0,
               START = 1,
               DATA = 2,
-              STOP = 3,
-              FINISH = 4;
+              STOP = 3;
    
-    reg [2:0] state = IDLE;
+    reg [1:0] state = IDLE;
     reg [3:0] oversample = 0;
     reg [15:0] samples = 0;
-    reg [15:0] baud_counter = 0;
     reg [2:0] data_count = 0;
               
-    function majority_vote;
+    function reg majority_vote;
         input a,b,c;
         begin
             majority_vote = (a&b)|(b&c)|(a&c);
@@ -37,7 +35,6 @@ output reg rx_error
             state <= IDLE;
             oversample <= 0;
             data_count <= 0;
-            baud_counter <= 0;
             rx_done <= 0;
             rx_error <= 0;
         end
