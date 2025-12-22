@@ -1,24 +1,31 @@
+#!/usr/bin/env python3
 import serial
-import time
 
-# Setup hardware UART
-ser = serial.Serial(
-    port='/dev/serial0',  # or '/dev/ttyAMA0' for older Pi
-    baudrate=115200,
-    parity=serial.PARITY_NONE,
-    stopbits=serial.STOPBITS_ONE,
-    bytesize=serial.EIGHTBITS,
-    timeout=1
-)
+# Open UART
+ser = serial.Serial('/dev/ttyAMA0', 115200, timeout=0.5)
 
-# Send data via hardware UART
-print("Sending 'A' to UART")
-ser.write(b'A')  # Send byte 'A'
+print("Type an alphanumeric character to send. Type 'q' to quit.\n")
 
-# Optional: Read response
-# response = ser.read()
-# print(f"Received: {response}")
+while True:
+    user_input = input("Enter a character to send: ")
+    
+    if user_input.lower() == 'q':
+        break
+    
+    if len(user_input) == 0:
+        print("Please enter at least one character.")
+        continue
+    
+    # Take first character only
+    char_to_send = user_input[0]
+    byte_to_send = char_to_send.encode()
+    
+    # Send via UART
+    ser.write(byte_to_send)
+    
+    # Print 8-bit binary
+    binary_str = format(byte_to_send[0], '08b')
+    print(f"Sent: '{char_to_send}' (0x{byte_to_send[0]:02X}) → Binary: {binary_str}\n")
 
-# Cleanup
 ser.close()
-print("Done")
+print("Test finished.")

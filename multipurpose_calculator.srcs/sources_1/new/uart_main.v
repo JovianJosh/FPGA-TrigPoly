@@ -18,17 +18,15 @@
 // Additional Comments:
 // 
 //////////////////////////////////////////////////////////////////////////////////
-
-
 module uart_main(
     input basys_clock,
     input rst,
     input Basys_RX,
+    output Basys_TX,
     output reg done,
     output reg [9:2] leds
-    );
-    
-    
+);
+
     reg rx_sync1, rx_sync2;
     always @(posedge basys_clock) begin
         if (rst) begin
@@ -41,30 +39,28 @@ module uart_main(
     end
     
     wire Basys_RX_sync = rx_sync2;
-    wire [7:0] data;
-    wire receive_done;
-    wire receive_error;
-    UART_RX_1x receiver_instance(
+    wire [7:0] rx_data;
+    wire rx_done;
+    wire rx_error;
+    
+    UART_RX receiver_instance(
         .clk(basys_clock),
         .rst(rst),
         .Basys_RX(Basys_RX_sync),
-        .data(data),
-        .rx_done(receive_done),
-        .rx_error(receive_error)
+        .data(rx_data),
+        .rx_done(rx_done),
+        .rx_error(rx_error)
     );
     
-    always @ (posedge basys_clock)
-    begin
+     always @(posedge basys_clock) begin
         if (rst) begin
-            leds <= 8'b11111111;
+            leds <= 8'b00000000;
             done <= 0;
-        end
-        else if (receive_done) begin
-            leds <= data;
-            done <= 1;
         end else begin
-            leds <= leds;
-            done <= done;
+            if (rx_done) begin
+                leds[9:2] <= rx_data;
+            end
+            done <= rx_done;
         end
     end
         
