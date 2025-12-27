@@ -43,7 +43,7 @@ module uart_main(
     wire rx_done;
     wire rx_error;
     
-    UART_RX receiver_instance(
+    UART_RX receiver(
         .clk(basys_clock),
         .rst(rst),
         .Basys_RX(Basys_RX_sync),
@@ -52,15 +52,43 @@ module uart_main(
         .rx_error(rx_error)
     );
     
+    reg tx_start;
+    reg [7:0] tx_data;
+    wire tx_busy;
+    
+    UART_TX transmitter(
+        .clk(basys_clock),
+        .rst(rst),
+        .start(tx_start),
+        .data(tx_data),
+        .busy(tx_busy),
+        .Basys_TX(Basys_TX)
+    );
+    
+    
+    always @(posedge basys_clock) begin
+        if (rst) begin
+            tx_start <= 0;
+            tx_data <= 0;
+            done <= 0;
+        end else begin
+            tx_start <= 0;
+            
+            if (rx_done && !tx_busy) begin
+                tx_data <= rx_data;
+                tx_start <= 1;
+            end
+            done <= rx_done;
+        end
+     end
+     
      always @(posedge basys_clock) begin
         if (rst) begin
             leds <= 8'b00000000;
-            done <= 0;
         end else begin
             if (rx_done) begin
                 leds[9:2] <= rx_data;
             end
-            done <= rx_done;
         end
     end
         
