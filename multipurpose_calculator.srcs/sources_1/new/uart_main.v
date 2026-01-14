@@ -23,8 +23,7 @@ module uart_main(
     input rst,
     input Basys_RX,
     output Basys_TX,
-    output reg done,
-    output reg [9:2] leds
+    output reg done
 );
 
     reg rx_sync1, rx_sync2;
@@ -65,7 +64,6 @@ module uart_main(
         .Basys_TX(Basys_TX)
     );
     
-    
     always @(posedge basys_clock) begin
         if (rst) begin
             tx_start <= 0;
@@ -81,15 +79,5 @@ module uart_main(
             done <= rx_done;
         end
      end
-     
-     always @(posedge basys_clock) begin
-        if (rst) begin
-            leds <= 8'b00000000;
-        end else begin
-            if (rx_done) begin
-                leds[9:2] <= rx_data;
-            end
-        end
-    end
         
 endmodule

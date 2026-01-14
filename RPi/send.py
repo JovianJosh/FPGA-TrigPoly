@@ -2,47 +2,69 @@
 import serial
 import time
 
-# Open UART
 ser = serial.Serial('/dev/ttyAMA0', 115200, timeout=0.5)
 
-print("Type an alphanumeric character to send. Type 'q' to quit.\n")
+print("Testing edge cases...")
+print("=" * 50)
 
-while True:
-    user_input = input("Enter a character to send: ")
-    
-    if user_input.lower() == 'q':
-        break
-    
-    if len(user_input) == 0:
-        print("Please enter at least one character.")
-        continue
-    
-    # Take first character only
-    char_to_send = user_input[0]
-    byte_to_send = char_to_send.encode()
-    
-    # Clear buffer first
+test_cases = [
+    (0x00, "0x00 (00000000)"),
+    (0xFF, "0xFF (11111111)"),
+    (0x01, "0x01 (00000001)"),
+    (0x80, "0x80 (10000000)"),
+    (0x55, "0x55 (01010101)"),
+    (0xAA, "0xAA (10101010)"),
+    (0x0F, "0x0F (00001111)"),
+    (0xF0, "0xF0 (11110000)"),
+    (0x7F, "0x7F (01111111)"),
+    (0xFE, "0xFE (11111110)"),
+    (0x35, "0x35 (00110101)"),
+    (0x36, "0x36 (00110110)"),
+    (0x37, "0x37 (00110111)"),
+    (0x38, "0x38 (00111000)")
+]
+
+for byte_val, desc in test_cases:
+    # Clear buffer
     ser.reset_input_buffer()
     
-    # Send via UART
-    ser.write(byte_to_send)
+    # Send byte
+    ser.write(bytes([byte_val]))
     
-    # Print 8-bit binary
-    binary_str = format(byte_to_send[0], '08b')
-    print(f"Sent: '{char_to_send}' (0x{byte_to_send[0]:02X}) → Binary: {binary_str}\n")
-    
-    # Small delay for Basys3 to echo
+    # Wait
     time.sleep(0.01)
     
-    # Receive echo from Basys3
+    # Receive
     received = ser.read(1)
+    
     if received:
-        # Show received binary and ASCII
-        recv_binary = format(received[0], '08b')
-        recv_char = chr(received[0])
-        print(f"Received: '{recv_char}' (0x{received[0]:02X}) → Binary: {recv_binary}")
+        recv_byte = received[0]
+        print(f"{desc}")
+        print(f"  Sent:    {byte_val:08b} (0x{byte_val:02X})")
+        print(f"  Received: {recv_byte:08b} (0x{recv_byte:02X})")
+        
+        # Analyze transformation
+        if byte_val == recv_byte:
+            print(f"  ✓ Perfect match")
+        elif byte_val == 0:
+            print(f"  Zero test: 0x00 → 0x{recv_byte:02X}")
+        elif byte_val == 0xFF:
+            print(f"  All-ones test: 0xFF → 0x{recv_byte:02X}")
+        else:
+            # Check for simple shift
+            for shift in range(1, 8):
+                if (byte_val >> shift) == recv_byte:
+                    print(f"  >>{shift} shift")
+                    break
+                elif ((byte_val << shift) & 0xFF) == recv_byte:
+                    print(f"  <<{shift} shift")
+                    break
+            else:
+                print(f"  Complex transformation")
     else:
-        print("No response received")
+        print(f"{desc} → Timeout")
+    
+    print()
 
 ser.close()
 print("Test finished.")
