@@ -160,7 +160,9 @@ module display_main(
         .exit(exit_flag_trigono_left),
         .func_select(trigono_left_func_select),
         .number(trigono_left_number),
-        .is_active(is_in_trigono_left)
+        .is_active(is_in_trigono_left),
+        .uart_message(uart_message),
+        .uart_done(uart_done)
     );
     
     wire [15:0] graphic_left_oled_colour;

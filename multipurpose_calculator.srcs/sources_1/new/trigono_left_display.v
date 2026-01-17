@@ -27,6 +27,8 @@ module trigono_left_display(
     input btnR,
     input btnL,
     input btnC,
+    input uart_done,
+    input [7:0] uart_message,
     input [12:0] pixel_index,
     input is_active,
     output reg [15:0] oled_colour = 16'b00000_000000_00000,
@@ -211,266 +213,302 @@ module trigono_left_display(
     
     reg [3:0] index_to_fill = 0;
     reg [3:0] op_select = SIN;
-    always @ (posedge clk_1000hz)
+    reg [31:0] counter = 0;
+    always @ (posedge basys_clock)
     begin
-        case (op_select)
-            SIN: begin
-                if (counter_d == 200) begin op_select <= COS; end
-                if (counter_u == 200) begin op_select <= ATAN2; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end
-                if (counter_c == 200) begin func_select <= 3'b001; end
+        if (is_active && uart_done) begin
+            if (uart_message >= 48 && uart_message <= 57) begin // 0 to 9 
+                index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                case (index_to_fill)
+                    0: number[7:0]   <= uart_message[7:0];
+                    1: number[15:8]  <= uart_message[7:0];
+                    2: number[23:16] <= uart_message[7:0];
+                    3: number[31:24] <= uart_message[7:0];
+                    4: number[39:32] <= uart_message[7:0];
+                    5: number[47:40] <= uart_message[7:0];
+                    6: number[55:48] <= uart_message[7:0];
+                    7: number[63:56] <= uart_message[7:0];
+                endcase
             end
-            COS: begin
-                if (counter_d == 200) begin op_select <= ATAN; end
-                if (counter_u == 200) begin op_select <= SIN; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end 
-                if (counter_c == 200) begin func_select <= 3'b010; end
+            if (uart_message == 8) begin
+                index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
+                case (index_to_fill - 1)
+                    0: number[7:0]   <= 0;
+                    1: number[15:8]  <= 0;
+                    2: number[23:16] <= 0;
+                    3: number[31:24] <= 0;
+                    4: number[39:32] <= 0;
+                    5: number[47:40] <= 0;
+                    6: number[55:48] <= 0;
+                    7: number[63:56] <= 0;
+                endcase
             end
-            ATAN: begin
-                if (counter_d == 200) begin op_select <= ATAN2; end
-                if (counter_u == 200) begin op_select <= COS; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end
-                if (counter_c == 200) begin func_select <= 3'b011; end
-            end
-            ATAN2: begin
-                if (counter_d == 200) begin op_select <= SIN; end
-                if (counter_u == 200) begin op_select <= ATAN; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end
-                if (counter_c == 200) begin func_select <= 3'b100; end
-            end
-            ZERO: begin
-                if (counter_d == 200) begin op_select <= THREE; end
-                if (counter_u == 200) begin op_select <= BACKSPACE; end
-                if (counter_r == 200) begin op_select <= ONE; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 48;
-                        1: number[15:8]  <= 48;
-                        2: number[23:16] <= 48;
-                        3: number[31:24] <= 48;
-                        4: number[39:32] <= 48;
-                        5: number[47:40] <= 48;
-                        6: number[55:48] <= 48;
-                        7: number[63:56] <= 48;
-                    endcase
+        end
+        
+        if (counter == 99_999) begin
+            case (op_select)
+                SIN: begin
+                    if (counter_d == 200) begin op_select <= COS; end
+                    if (counter_u == 200) begin op_select <= ATAN2; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end
+                    if (counter_c == 200) begin func_select <= 3'b001; end
                 end
-            end
-            ONE: begin
-                if (counter_d == 200) begin op_select <= FOUR; end
-                if (counter_u == 200) begin op_select <= NINE; end
-                if (counter_r == 200) begin op_select <= TWO; end
-                if (counter_l == 200) begin op_select <= ZERO; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 49;
-                        1: number[15:8]  <= 49;
-                        2: number[23:16] <= 49;
-                        3: number[31:24] <= 49;
-                        4: number[39:32] <= 49;
-                        5: number[47:40] <= 49;
-                        6: number[55:48] <= 49;
-                        7: number[63:56] <= 49;
-                    endcase
+                COS: begin
+                    if (counter_d == 200) begin op_select <= ATAN; end
+                    if (counter_u == 200) begin op_select <= SIN; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end 
+                    if (counter_c == 200) begin func_select <= 3'b010; end
                 end
-            end
-            TWO: begin
-                if (counter_d == 200) begin op_select <= FIVE; end
-                if (counter_u == 200) begin op_select <= COMMA; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= ONE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 50;
-                        1: number[15:8]  <= 50;
-                        2: number[23:16] <= 50;
-                        3: number[31:24] <= 50;
-                        4: number[39:32] <= 50;
-                        5: number[47:40] <= 50;
-                        6: number[55:48] <= 50;
-                        7: number[63:56] <= 50;
-                    endcase
+                ATAN: begin
+                    if (counter_d == 200) begin op_select <= ATAN2; end
+                    if (counter_u == 200) begin op_select <= COS; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end
+                    if (counter_c == 200) begin func_select <= 3'b011; end
                 end
-            end
-            THREE: begin
-                if (counter_d == 200) begin op_select <= SIX; end
-                if (counter_u == 200) begin op_select <= ZERO; end
-                if (counter_r == 200) begin op_select <= FOUR; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 51;
-                        1: number[15:8]  <= 51;
-                        2: number[23:16] <= 51;
-                        3: number[31:24] <= 51;
-                        4: number[39:32] <= 51;
-                        5: number[47:40] <= 51;
-                        6: number[55:48] <= 51;
-                        7: number[63:56] <= 51;
-                    endcase
+                ATAN2: begin
+                    if (counter_d == 200) begin op_select <= SIN; end
+                    if (counter_u == 200) begin op_select <= ATAN; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end
+                    if (counter_c == 200) begin func_select <= 3'b100; end
                 end
-            end
-            FOUR: begin
-                if (counter_d == 200) begin op_select <= SEVEN; end
-                if (counter_u == 200) begin op_select <= ONE; end
-                if (counter_r == 200) begin op_select <= FIVE; end
-                if (counter_l == 200) begin op_select <= THREE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 52;
-                        1: number[15:8]  <= 52;
-                        2: number[23:16] <= 52;
-                        3: number[31:24] <= 52;
-                        4: number[39:32] <= 52;
-                        5: number[47:40] <= 52;
-                        6: number[55:48] <= 52;
-                        7: number[63:56] <= 52;
-                    endcase
+                ZERO: begin
+                    if (counter_d == 200) begin op_select <= THREE; end
+                    if (counter_u == 200) begin op_select <= BACKSPACE; end
+                    if (counter_r == 200) begin op_select <= ONE; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 48;
+                            1: number[15:8]  <= 48;
+                            2: number[23:16] <= 48;
+                            3: number[31:24] <= 48;
+                            4: number[39:32] <= 48;
+                            5: number[47:40] <= 48;
+                            6: number[55:48] <= 48;
+                            7: number[63:56] <= 48;
+                        endcase
+                    end
                 end
-            end
-            FIVE: begin
-                if (counter_d == 200) begin op_select <= EIGHT; end
-                if (counter_u == 200) begin op_select <= TWO; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= FOUR; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 53;
-                        1: number[15:8]  <= 53;
-                        2: number[23:16] <= 53;
-                        3: number[31:24] <= 53;
-                        4: number[39:32] <= 53;
-                        5: number[47:40] <= 53;
-                        6: number[55:48] <= 53;
-                        7: number[63:56] <= 53;
-                    endcase
+                ONE: begin
+                    if (counter_d == 200) begin op_select <= FOUR; end
+                    if (counter_u == 200) begin op_select <= NINE; end
+                    if (counter_r == 200) begin op_select <= TWO; end
+                    if (counter_l == 200) begin op_select <= ZERO; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 49;
+                            1: number[15:8]  <= 49;
+                            2: number[23:16] <= 49;
+                            3: number[31:24] <= 49;
+                            4: number[39:32] <= 49;
+                            5: number[47:40] <= 49;
+                            6: number[55:48] <= 49;
+                            7: number[63:56] <= 49;
+                        endcase
+                    end
                 end
-            end
-            SIX: begin
-                if (counter_d == 200) begin op_select <= BACKSPACE; end
-                if (counter_u == 200) begin op_select <= THREE; end
-                if (counter_r == 200) begin op_select <= SEVEN; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 54;
-                        1: number[15:8]  <= 54;
-                        2: number[23:16] <= 54;
-                        3: number[31:24] <= 54;
-                        4: number[39:32] <= 54;
-                        5: number[47:40] <= 54;
-                        6: number[55:48] <= 54;
-                        7: number[63:56] <= 54;
-                    endcase
+                TWO: begin
+                    if (counter_d == 200) begin op_select <= FIVE; end
+                    if (counter_u == 200) begin op_select <= COMMA; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= ONE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 50;
+                            1: number[15:8]  <= 50;
+                            2: number[23:16] <= 50;
+                            3: number[31:24] <= 50;
+                            4: number[39:32] <= 50;
+                            5: number[47:40] <= 50;
+                            6: number[55:48] <= 50;
+                            7: number[63:56] <= 50;
+                        endcase
+                    end
                 end
-            end
-            SEVEN: begin
-                if (counter_d == 200) begin op_select <= NINE; end
-                if (counter_u == 200) begin op_select <= FOUR; end
-                if (counter_r == 200) begin op_select <= EIGHT; end
-                if (counter_l == 200) begin op_select <= SIX; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 55;
-                        1: number[15:8]  <= 55;
-                        2: number[23:16] <= 55;
-                        3: number[31:24] <= 55;
-                        4: number[39:32] <= 55;
-                        5: number[47:40] <= 55;
-                        6: number[55:48] <= 55;
-                        7: number[63:56] <= 55;
-                    endcase
+                THREE: begin
+                    if (counter_d == 200) begin op_select <= SIX; end
+                    if (counter_u == 200) begin op_select <= ZERO; end
+                    if (counter_r == 200) begin op_select <= FOUR; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 51;
+                            1: number[15:8]  <= 51;
+                            2: number[23:16] <= 51;
+                            3: number[31:24] <= 51;
+                            4: number[39:32] <= 51;
+                            5: number[47:40] <= 51;
+                            6: number[55:48] <= 51;
+                            7: number[63:56] <= 51;
+                        endcase
+                    end
                 end
-            end
-            EIGHT: begin
-                if (counter_d == 200) begin op_select <= COMMA; end
-                if (counter_u == 200) begin op_select <= FIVE; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= SEVEN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 56;
-                        1: number[15:8]  <= 56;
-                        2: number[23:16] <= 56;
-                        3: number[31:24] <= 56;
-                        4: number[39:32] <= 56;
-                        5: number[47:40] <= 56;
-                        6: number[55:48] <= 56;
-                        7: number[63:56] <= 56;
-                    endcase
+                FOUR: begin
+                    if (counter_d == 200) begin op_select <= SEVEN; end
+                    if (counter_u == 200) begin op_select <= ONE; end
+                    if (counter_r == 200) begin op_select <= FIVE; end
+                    if (counter_l == 200) begin op_select <= THREE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 52;
+                            1: number[15:8]  <= 52;
+                            2: number[23:16] <= 52;
+                            3: number[31:24] <= 52;
+                            4: number[39:32] <= 52;
+                            5: number[47:40] <= 52;
+                            6: number[55:48] <= 52;
+                            7: number[63:56] <= 52;
+                        endcase
+                    end
                 end
-            end
-            BACKSPACE: begin
-                if (counter_d == 200) begin op_select <= ZERO; end
-                if (counter_u == 200) begin op_select <= SIX; end
-                if (counter_r == 200) begin op_select <= NINE; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
-                    case (index_to_fill - 1)
-                        0: number[7:0]   <= 0;
-                        1: number[15:8]  <= 0;
-                        2: number[23:16] <= 0;
-                        3: number[31:24] <= 0;
-                        4: number[39:32] <= 0;
-                        5: number[47:40] <= 0;
-                        6: number[55:48] <= 0;
-                        7: number[63:56] <= 0;
-                    endcase
+                FIVE: begin
+                    if (counter_d == 200) begin op_select <= EIGHT; end
+                    if (counter_u == 200) begin op_select <= TWO; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= FOUR; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 53;
+                            1: number[15:8]  <= 53;
+                            2: number[23:16] <= 53;
+                            3: number[31:24] <= 53;
+                            4: number[39:32] <= 53;
+                            5: number[47:40] <= 53;
+                            6: number[55:48] <= 53;
+                            7: number[63:56] <= 53;
+                        endcase
+                    end
                 end
-            end
-            NINE: begin
-                if (counter_d == 200) begin op_select <= ONE; end
-                if (counter_u == 200) begin op_select <= SEVEN; end
-                if (counter_r == 200) begin op_select <= COMMA; end
-                if (counter_l == 200) begin op_select <= BACKSPACE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 57;
-                        1: number[15:8]  <= 57;
-                        2: number[23:16] <= 57;
-                        3: number[31:24] <= 57;
-                        4: number[39:32] <= 57;
-                        5: number[47:40] <= 57;
-                        6: number[55:48] <= 57;
-                        7: number[63:56] <= 57;
-                    endcase
+                SIX: begin
+                    if (counter_d == 200) begin op_select <= BACKSPACE; end
+                    if (counter_u == 200) begin op_select <= THREE; end
+                    if (counter_r == 200) begin op_select <= SEVEN; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 54;
+                            1: number[15:8]  <= 54;
+                            2: number[23:16] <= 54;
+                            3: number[31:24] <= 54;
+                            4: number[39:32] <= 54;
+                            5: number[47:40] <= 54;
+                            6: number[55:48] <= 54;
+                            7: number[63:56] <= 54;
+                        endcase
+                    end
                 end
-            end
-            COMMA: begin
-                if (counter_d == 200) begin op_select <= TWO; end
-                if (counter_u == 200) begin op_select <= EIGHT; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= NINE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: number[7:0]   <= 46;
-                        1: number[15:8]  <= 46;
-                        2: number[23:16] <= 46;
-                        3: number[31:24] <= 46;
-                        4: number[39:32] <= 46;
-                        5: number[47:40] <= 46;
-                        6: number[55:48] <= 46;
-                        7: number[63:56] <= 46;
-                    endcase
+                SEVEN: begin
+                    if (counter_d == 200) begin op_select <= NINE; end
+                    if (counter_u == 200) begin op_select <= FOUR; end
+                    if (counter_r == 200) begin op_select <= EIGHT; end
+                    if (counter_l == 200) begin op_select <= SIX; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 55;
+                            1: number[15:8]  <= 55;
+                            2: number[23:16] <= 55;
+                            3: number[31:24] <= 55;
+                            4: number[39:32] <= 55;
+                            5: number[47:40] <= 55;
+                            6: number[55:48] <= 55;
+                            7: number[63:56] <= 55;
+                        endcase
+                    end
                 end
-            end
-        endcase
+                EIGHT: begin
+                    if (counter_d == 200) begin op_select <= COMMA; end
+                    if (counter_u == 200) begin op_select <= FIVE; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= SEVEN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 56;
+                            1: number[15:8]  <= 56;
+                            2: number[23:16] <= 56;
+                            3: number[31:24] <= 56;
+                            4: number[39:32] <= 56;
+                            5: number[47:40] <= 56;
+                            6: number[55:48] <= 56;
+                            7: number[63:56] <= 56;
+                        endcase
+                    end
+                end
+                BACKSPACE: begin
+                    if (counter_d == 200) begin op_select <= ZERO; end
+                    if (counter_u == 200) begin op_select <= SIX; end
+                    if (counter_r == 200) begin op_select <= NINE; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
+                        case (index_to_fill - 1)
+                            0: number[7:0]   <= 0;
+                            1: number[15:8]  <= 0;
+                            2: number[23:16] <= 0;
+                            3: number[31:24] <= 0;
+                            4: number[39:32] <= 0;
+                            5: number[47:40] <= 0;
+                            6: number[55:48] <= 0;
+                            7: number[63:56] <= 0;
+                        endcase
+                    end
+                end
+                NINE: begin
+                    if (counter_d == 200) begin op_select <= ONE; end
+                    if (counter_u == 200) begin op_select <= SEVEN; end
+                    if (counter_r == 200) begin op_select <= COMMA; end
+                    if (counter_l == 200) begin op_select <= BACKSPACE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 57;
+                            1: number[15:8]  <= 57;
+                            2: number[23:16] <= 57;
+                            3: number[31:24] <= 57;
+                            4: number[39:32] <= 57;
+                            5: number[47:40] <= 57;
+                            6: number[55:48] <= 57;
+                            7: number[63:56] <= 57;
+                        endcase
+                    end
+                end
+                COMMA: begin
+                    if (counter_d == 200) begin op_select <= TWO; end
+                    if (counter_u == 200) begin op_select <= EIGHT; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= NINE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: number[7:0]   <= 46;
+                            1: number[15:8]  <= 46;
+                            2: number[23:16] <= 46;
+                            3: number[31:24] <= 46;
+                            4: number[39:32] <= 46;
+                            5: number[47:40] <= 46;
+                            6: number[55:48] <= 46;
+                            7: number[63:56] <= 46;
+                        endcase
+                    end
+                end
+            endcase
+            counter <= 0;
+        end
+        else begin
+            counter <= counter + 1;
+        end
     end
     
     wire is_on_bit;
