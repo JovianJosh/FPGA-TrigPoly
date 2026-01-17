@@ -13,14 +13,32 @@ def getch():
     old_settings = termios.tcgetattr(fd)
     try:
         tty.setraw(fd)
-        ch = sys.stdin.read(1)   # real-time, no Enter
+        ch = sys.stdin.read(1)
         return ch
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 ser = serial.Serial(PORT, BAUDRATE, timeout=0.1)
 
-print("Press 0 to 9 to send byte, q to quit")
+def send_ascii(value):
+    ser.reset_input_buffer()
+    ser.write(bytes([value]))
+
+    start_time = time.time()
+    rx = ser.read(1)
+
+    while not rx:
+        if time.time() - start_time > TIMEOUT:
+            print("Timeout")
+            break
+        rx = ser.read(1)
+    
+    if rx:
+        recv = rx[0]
+        print(f"Sent {value:08b} (0x{value:02X}) | Received {recv:08b} (0x{recv:02X})")
+        print("✓ Match" if recv == value else "✗ Mismatch")
+
+print("Press 0 until 9 for number, x for variable, backspace/delete for backspace, +/-/^ for operator, q to quit")
 
 try:
     while True:
@@ -30,25 +48,12 @@ try:
             print("Exit requested")
             break
 
-        if key.isdigit():
-            value = int(key) + 48
+        if key in ('\x08', '\x7f'):
+            send_ascii(0x08)
 
-            ser.reset_input_buffer()
-            ser.write(bytes([value]))
-
-            start = time.time()
-            rx = ser.read(1)
-
-            while not rx:
-                if time.time() - start > TIMEOUT:
-                    print("Timeout")
-                    break
-                rx = ser.read(1)
-
-            if rx:
-                recv = rx[0]
-                print(f"Sent {value:08b} (0x{value:02X}) | Received {recv:08b} (0x{recv:02X})")
-                print("✓ Match" if recv == value else "✗ Mismatch")
+        if key.isdigit() or key in ('x', '+', '-', '^'):
+            value = ord(key)
+            send_ascii(value)
 
 finally:
     ser.close()

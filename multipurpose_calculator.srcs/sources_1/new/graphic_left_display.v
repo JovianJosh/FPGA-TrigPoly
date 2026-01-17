@@ -310,8 +310,10 @@ module graphic_left_display(
     reg [31:0] counter = 0;
     always @ (posedge basys_clock)
     begin
-        if (is_active) begin
-            if (uart_message >= 48 && uart_message <= 57 && uart_done) begin // 0 to 9 
+        if (is_active && uart_done) begin
+            if ((uart_message >= 48 && uart_message <= 57) || 
+                uart_message == 120 || uart_message == 43 || 
+                uart_message == 45 || uart_message == 94) begin // 0 to 9 
                 index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
                 leds[7:0] <= uart_message[7:0];
                 case (index_to_fill)
@@ -323,6 +325,19 @@ module graphic_left_display(
                     5: expression[47:40] <= uart_message[7:0];
                     6: expression[55:48] <= uart_message[7:0];
                     7: expression[63:56] <= uart_message[7:0];
+                endcase
+            end
+            if (uart_message == 8) begin
+                index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
+                case (index_to_fill - 1)
+                    0: expression[7:0]   <= 0;
+                    1: expression[15:8]  <= 0;
+                    2: expression[23:16] <= 0;
+                    3: expression[31:24] <= 0;
+                    4: expression[39:32] <= 0;
+                    5: expression[47:40] <= 0;
+                    6: expression[55:48] <= 0;
+                    7: expression[63:56] <= 0;
                 endcase
             end
         end
