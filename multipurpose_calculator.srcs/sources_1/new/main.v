@@ -21,205 +21,80 @@
 
 module main(
     input basys_clock,
+    input rst,
     input btnU,
     input btnD,
     input btnC,
     input btnL,
     input btnR,
+    input Basys_RX,
+    output Basys_TX,
     output [7:0] JA,
-    output [7:0] JB,
-    output led0,
-    output reg led1 = 0
+    output [7:0] JB
     );
     
-    wire clk_6p25mhz;
-    clock_divider unit_6p25mhz (basys_clock, 7, clk_6p25mhz);
-    
-    wire frame_begin_right, send_pixel_right, sample_pixel_right;
-    wire [12:0] pixel_index_right; 
-    wire [2:0] selected_menu;
-    wire [15:0] main_menu_oled_colour;
-    
-    reg is_in_main_menu = 1;
-    reg is_in_trigono_left = 0;
-    reg is_in_graphic_left = 0;
-    reg is_in_graphic_right = 0;
-    
-    wire persist_graphic_right;
-    
-    main_menu main_menu_controller (
-        .basys_clock(basys_clock),
-        .btnU(btnU),
-        .btnD(btnD),
-        .btnC(btnC),
-        .is_active(is_in_main_menu),
-        .pixel_index(pixel_index_right),
-        .oled_colour(main_menu_oled_colour),
-        .selected_menu(selected_menu)
-    );
-    
-    wire [15:0] trigono_right_oled_colour;
-    wire [2:0] trigono_left_func_select;
-    wire [63:0] trigono_left_number;
-    
-    trigono_right_display trigono_right(
-        .basys_clock(basys_clock),
-        .pixel_index(pixel_index_right),
-        .oled_colour(trigono_right_oled_colour),
-        .func_select(trigono_left_func_select),
-        .number(trigono_left_number)
-    );
-    
-    wire [15:0] graphic_right_oled_colour;
-    wire [2:0] graphic_left_func_select;
-    wire [63:0] graphic_left_expression;
-    wire [31:0] zoom_x;
-    wire [31:0] zoom_y;
-    
-    graphic_right_display graphic_right(
-        .basys_clock(basys_clock),
-        .pixel_index(pixel_index_right),
-        .oled_colour(graphic_right_oled_colour),
-        .func_select(graphic_left_func_select),
-        .expression(graphic_left_expression),
-        .is_active(is_in_graphic_right),
-        .persist(persist_graphic_right),
-        .btnU(btnU),
-        .btnD(btnD),
-        .btnL(btnL),
-        .btnR(btnR),
-        .btnC(btnC),
-        .zoom_x(zoom_x),
-        .zoom_y(zoom_y)
-    );
-    
-    reg [15:0] oled_colour_right = 16'b00000_000000_00000;
-    
-    Oled_Display right_led_instance(
-        .clk(clk_6p25mhz), 
-        .reset(0), // 0: GND 
-        .frame_begin(frame_begin_right), 
-        .sending_pixels(send_pixel_right),
-        .sample_pixel(sample_pixel_right), 
-        .pixel_index(pixel_index_right), 
-        .pixel_data(oled_colour_right), 
-        .cs(JB[0]), 
-        .sdin(JB[1]), 
-        .sclk(JB[3]), 
-        .d_cn(JB[4]), 
-        .resn(JB[5]), 
-        .vccen(JB[6]),
-        .pmoden(JB[7])
-    ); 
-    
-    always @ (selected_menu) 
-    begin
-        case (selected_menu)
-            0: oled_colour_right <= main_menu_oled_colour;
-            2: oled_colour_right <= graphic_right_oled_colour;
-            5: oled_colour_right <= trigono_right_oled_colour;
-            default: oled_colour_right <= 16'b00000_000000_00000;
-        endcase
+    // Sync RX 
+    reg rx_sync1, rx_sync2;
+    always @(posedge basys_clock) begin
+        if (rst) begin
+            rx_sync1 <= 1;
+            rx_sync2 <= 1;
+        end else begin
+            rx_sync1 <= Basys_RX;
+            rx_sync2 <= rx_sync1;
+        end
     end
     
-    wire frame_begin_left, send_pixel_left, sample_pixel_left;
-    wire [12:0] pixel_index_left; 
-        
-    reg [15:0] oled_colour_left = 16'b00000_000000_00000;
+    wire Basys_RX_sync = rx_sync2;
+    wire [7:0] rx_data;
+    wire rx_done;
+    wire rx_error;
     
-    Oled_Display left_led_instance(
-        .clk(clk_6p25mhz), 
-        .reset(0), // 0: GND 
-        .frame_begin(frame_begin_left), 
-        .sending_pixels(send_pixel_left),
-        .sample_pixel(sample_pixel_left), 
-        .pixel_index(pixel_index_left), 
-        .pixel_data(oled_colour_left), 
-        .cs(JA[0]), 
-        .sdin(JA[1]), 
-        .sclk(JA[3]), 
-        .d_cn(JA[4]), 
-        .resn(JA[5]), 
-        .vccen(JA[6]),
-        .pmoden(JA[7])
-    ); 
-    
-    wire [15:0] trigono_left_oled_colour;
-    wire exit_flag_trigono_left;
-    
-    trigono_left_display trigono_left(
-        .basys_clock(basys_clock),
-        .btnU(btnU),
-        .btnD(btnD),
-        .btnR(btnR),
-        .btnL(btnL),
-        .btnC(btnC),
-        .pixel_index(pixel_index_left),
-        .oled_colour(trigono_left_oled_colour),
-        .exit(exit_flag_trigono_left),
-        .func_select(trigono_left_func_select),
-        .number(trigono_left_number),
-        .is_active(is_in_trigono_left)
+    UART_RX receiver(
+        .clk(basys_clock),
+        .rst(rst),
+        .Basys_RX(Basys_RX_sync),
+        .data(rx_data),
+        .rx_done(rx_done),
+        .rx_error(rx_error)
     );
     
-    wire [15:0] graphic_left_oled_colour;
-    wire exit_flag_graphic_left;
-    wire jump_to_right_flag_graphic_left;
+    reg tx_start;
+    reg [7:0] tx_data;
+    wire tx_busy;
     
-    graphic_left_display graphic_left(
-        .basys_clock(basys_clock),
-        .btnU(btnU),
-        .btnD(btnD),
-        .btnR(btnR),
-        .btnL(btnL),
-        .btnC(btnC),
-        .pixel_index(pixel_index_left),
-        .oled_colour(graphic_left_oled_colour),
-        .exit(exit_flag_graphic_left),
-        .jump_to_right(jump_to_right_flag_graphic_left),
-        .func_select(graphic_left_func_select),
-        .expression(graphic_left_expression),
-        .is_active(is_in_graphic_left),
-        .rngx(zoom_x),
-        .rngy(zoom_y)
+    UART_TX transmitter(
+        .clk(basys_clock),
+        .rst(rst),
+        .start(tx_start),
+        .data(tx_data),
+        .busy(tx_busy),
+        .Basys_TX(Basys_TX)
     );
     
-    always @ (posedge basys_clock) 
-    begin
-        if (exit_flag_trigono_left || exit_flag_graphic_left || selected_menu == 0) begin 
-            is_in_main_menu <= 1;
-            is_in_trigono_left <= 0; 
-            is_in_graphic_left <= 0;
-            is_in_graphic_right <= 0;
-        end
-        else if (selected_menu == 2) begin
-            if (jump_to_right_flag_graphic_left || persist_graphic_right) begin
-                is_in_main_menu <= 0;
-                is_in_trigono_left <= 0;
-                is_in_graphic_left <= 0;
-                is_in_graphic_right <= 1;
-            end
-            else begin
-                is_in_main_menu <= 0;
-                is_in_trigono_left <= 0;
-                is_in_graphic_left <= 1;
-                is_in_graphic_right <= 0;
+    always @(posedge basys_clock) begin
+        if (rst) begin
+            tx_start <= 0;
+            tx_data <= 0;
+        end else begin
+            tx_start <= 0;
+            
+            if (rx_done && !tx_busy) begin
+                tx_data <= rx_data;
+                tx_start <= 1;
             end
         end
-        else if (selected_menu == 5) begin 
-            is_in_main_menu <= 0; 
-            is_in_trigono_left <= 1;
-            is_in_graphic_left <= 0;
-            is_in_graphic_right <= 0;
-        end
-    end
+     end
     
-    always @ (selected_menu) begin
-        case (selected_menu)
-            2: oled_colour_left <= graphic_left_oled_colour;
-            5: oled_colour_left <= trigono_left_oled_colour;
-            default: oled_colour_left <= 16'b00000_000000_00000;
-        endcase
-    end
+    display_main display_instance(
+        .basys_clock(basys_clock),
+        .btnU(btnU),
+        .btnD(btnD),
+        .btnC(btnC),
+        .btnL(btnL),
+        .btnR(btnR),
+        .JA(JA),
+        .JB(JB)
+    );
     
 endmodule
