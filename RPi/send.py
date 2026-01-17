@@ -1,8 +1,7 @@
-#!/usr/bin/env python3
 import serial
 import time
 
-ser = serial.Serial('/dev/ttyAMA0', 115200, timeout=0.5)
+ser = serial.Serial('/dev/serial0', 115200, timeout=0.5)
 
 print("Testing edge cases...")
 print("=" * 50)
@@ -25,44 +24,26 @@ test_cases = [
 ]
 
 for byte_val, desc in test_cases:
-    # Clear buffer
     ser.reset_input_buffer()
-    
-    # Send byte
+
+    start_time = time.time()
     ser.write(bytes([byte_val]))
     
-    # Wait
-    time.sleep(0.01)
-    
-    # Receive
     received = ser.read(1)
-    
+    while not received:
+        received = ser.read(1)
+        if time.time() - start_time > 5: # if nothing is there for more than 5 seconds, timeout
+            print(f"{desc} → Timeout")
+            break
+
     if received:
         recv_byte = received[0]
         print(f"{desc}")
         print(f"  Sent:    {byte_val:08b} (0x{byte_val:02X})")
         print(f"  Received: {recv_byte:08b} (0x{recv_byte:02X})")
         
-        # Analyze transformation
         if byte_val == recv_byte:
             print(f"  ✓ Perfect match")
-        elif byte_val == 0:
-            print(f"  Zero test: 0x00 → 0x{recv_byte:02X}")
-        elif byte_val == 0xFF:
-            print(f"  All-ones test: 0xFF → 0x{recv_byte:02X}")
-        else:
-            # Check for simple shift
-            for shift in range(1, 8):
-                if (byte_val >> shift) == recv_byte:
-                    print(f"  >>{shift} shift")
-                    break
-                elif ((byte_val << shift) & 0xFF) == recv_byte:
-                    print(f"  <<{shift} shift")
-                    break
-            else:
-                print(f"  Complex transformation")
-    else:
-        print(f"{desc} → Timeout")
     
     print()
 
