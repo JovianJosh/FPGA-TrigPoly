@@ -27,8 +27,10 @@ module graphic_left_display(
     input btnR,
     input btnL,
     input btnC,
+    input [7:0] uart_message,
     input [12:0] pixel_index,
     input is_active,
+    input uart_done,
     output reg [15:0] oled_colour = 16'b00000_000000_00000,
     output reg exit = 0,
     output reg jump_to_right = 0,
@@ -304,431 +306,470 @@ module graphic_left_display(
     
     reg [3:0] index_to_fill = 0;
     reg [4:0] op_select = SIN;
-    always @ (posedge clk_1000hz)
+    reg [31:0] counter = 0;
+    always @ (posedge basys_clock)
     begin
-        case (op_select)
-            SIN: begin
-                if (counter_d == 200) begin op_select <= COS; end
-                if (counter_u == 200) begin op_select <= RNG_Y_MINUS; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end
-                if (counter_c == 200) begin 
-                    func_select <= 3'b001;
-                    rngx <= (5 << 16);
-                    rngy <= 2612; // 0.04
-                end
+        if (is_active && uart_done) begin
+            if ((uart_message >= 48 && uart_message <= 57) || 
+                uart_message == 120 || uart_message == 43 || 
+                uart_message == 45 || uart_message == 94) begin // 0 to 9 
+                index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                case (index_to_fill)
+                    0: expression[7:0]   <= uart_message[7:0];
+                    1: expression[15:8]  <= uart_message[7:0];
+                    2: expression[23:16] <= uart_message[7:0];
+                    3: expression[31:24] <= uart_message[7:0];
+                    4: expression[39:32] <= uart_message[7:0];
+                    5: expression[47:40] <= uart_message[7:0];
+                    6: expression[55:48] <= uart_message[7:0];
+                    7: expression[63:56] <= uart_message[7:0];
+                endcase
             end
-            COS: begin
-                if (counter_d == 200) begin op_select <= ATAN; end
-                if (counter_u == 200) begin op_select <= SIN; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end 
-                if (counter_c == 200) begin 
-                    func_select <= 3'b010;
-                    rngx <= (5 << 16);
-                    rngy <= 2612; // 0.04 
-                end
+            if (uart_message == 8) begin
+                index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
+                case (index_to_fill - 1)
+                    0: expression[7:0]   <= 0;
+                    1: expression[15:8]  <= 0;
+                    2: expression[23:16] <= 0;
+                    3: expression[31:24] <= 0;
+                    4: expression[39:32] <= 0;
+                    5: expression[47:40] <= 0;
+                    6: expression[55:48] <= 0;
+                    7: expression[63:56] <= 0;
+                endcase
             end
-            ATAN: begin
-                if (counter_d == 200) begin op_select <= POLYNOM; end
-                if (counter_u == 200) begin op_select <= COS; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end
-                if (counter_c == 200) begin 
-                    func_select <= 3'b011;
-                    rngx <= 8192; // 0.125
-                    rngy <= 78643; // 1.2 
+        end
+        
+        if (counter == 99_999) begin
+            case (op_select)
+                SIN: begin
+                    if (counter_d == 200) begin op_select <= COS; end
+                    if (counter_u == 200) begin op_select <= RNG_Y_MINUS; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end
+                    if (counter_c == 200) begin 
+                        func_select <= 3'b001;
+                        rngx <= (5 << 16);
+                        rngy <= 2612; // 0.04
+                    end
                 end
-            end
-            POLYNOM: begin
-                if (counter_d == 200) begin op_select <= RNG_X_MINUS; end
-                if (counter_u == 200) begin op_select <= ATAN; end
-                if (counter_r == 200) begin op_select <= ZERO; end
-                if (counter_l == 200) begin op_select <= TWO; end
-                if (counter_c == 200) begin 
-                    func_select <= 3'b100;
-                    rngx <= (5 << 16);
-                    rngy <= (1 << 16); 
+                COS: begin
+                    if (counter_d == 200) begin op_select <= ATAN; end
+                    if (counter_u == 200) begin op_select <= SIN; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end 
+                    if (counter_c == 200) begin 
+                        func_select <= 3'b010;
+                        rngx <= (5 << 16);
+                        rngy <= 2612; // 0.04 
+                    end
                 end
-            end
-            ZERO: begin
-                if (counter_d == 200) begin op_select <= THREE; end
-                if (counter_u == 200) begin op_select <= RNG_Y_PLUS; end
-                if (counter_r == 200) begin op_select <= ONE; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 48;
-                        1: expression[15:8]  <= 48;
-                        2: expression[23:16] <= 48;
-                        3: expression[31:24] <= 48;
-                        4: expression[39:32] <= 48;
-                        5: expression[47:40] <= 48;
-                        6: expression[55:48] <= 48;
-                        7: expression[63:56] <= 48;
-                    endcase
+                ATAN: begin
+                    if (counter_d == 200) begin op_select <= POLYNOM; end
+                    if (counter_u == 200) begin op_select <= COS; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end
+                    if (counter_c == 200) begin 
+                        func_select <= 3'b011;
+                        rngx <= 8192; // 0.125
+                        rngy <= 78643; // 1.2 
+                    end
                 end
-            end
-            ONE: begin
-                if (counter_d == 200) begin op_select <= FOUR; end
-                if (counter_u == 200) begin op_select <= RNG_Y_PLUS; end
-                if (counter_r == 200) begin op_select <= TWO; end
-                if (counter_l == 200) begin op_select <= ZERO; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 49;
-                        1: expression[15:8]  <= 49;
-                        2: expression[23:16] <= 49;
-                        3: expression[31:24] <= 49;
-                        4: expression[39:32] <= 49;
-                        5: expression[47:40] <= 49;
-                        6: expression[55:48] <= 49;
-                        7: expression[63:56] <= 49;
-                    endcase
+                POLYNOM: begin
+                    if (counter_d == 200) begin op_select <= RNG_X_MINUS; end
+                    if (counter_u == 200) begin op_select <= ATAN; end
+                    if (counter_r == 200) begin op_select <= ZERO; end
+                    if (counter_l == 200) begin op_select <= TWO; end
+                    if (counter_c == 200) begin 
+                        func_select <= 3'b100;
+                        rngx <= (5 << 16);
+                        rngy <= (1 << 16); 
+                    end
                 end
-            end
-            TWO: begin
-                if (counter_d == 200) begin op_select <= FIVE; end
-                if (counter_u == 200) begin op_select <= RNG_Y_PLUS; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= ONE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 50;
-                        1: expression[15:8]  <= 50;
-                        2: expression[23:16] <= 50;
-                        3: expression[31:24] <= 50;
-                        4: expression[39:32] <= 50;
-                        5: expression[47:40] <= 50;
-                        6: expression[55:48] <= 50;
-                        7: expression[63:56] <= 50;
-                    endcase
+                ZERO: begin
+                    if (counter_d == 200) begin op_select <= THREE; end
+                    if (counter_u == 200) begin op_select <= RNG_Y_PLUS; end
+                    if (counter_r == 200) begin op_select <= ONE; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 48;
+                            1: expression[15:8]  <= 48;
+                            2: expression[23:16] <= 48;
+                            3: expression[31:24] <= 48;
+                            4: expression[39:32] <= 48;
+                            5: expression[47:40] <= 48;
+                            6: expression[55:48] <= 48;
+                            7: expression[63:56] <= 48;
+                        endcase
+                    end
                 end
-            end
-            THREE: begin
-                if (counter_d == 200) begin op_select <= SIX; end
-                if (counter_u == 200) begin op_select <= ZERO; end
-                if (counter_r == 200) begin op_select <= FOUR; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 51;
-                        1: expression[15:8]  <= 51;
-                        2: expression[23:16] <= 51;
-                        3: expression[31:24] <= 51;
-                        4: expression[39:32] <= 51;
-                        5: expression[47:40] <= 51;
-                        6: expression[55:48] <= 51;
-                        7: expression[63:56] <= 51;
-                    endcase
+                ONE: begin
+                    if (counter_d == 200) begin op_select <= FOUR; end
+                    if (counter_u == 200) begin op_select <= RNG_Y_PLUS; end
+                    if (counter_r == 200) begin op_select <= TWO; end
+                    if (counter_l == 200) begin op_select <= ZERO; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 49;
+                            1: expression[15:8]  <= 49;
+                            2: expression[23:16] <= 49;
+                            3: expression[31:24] <= 49;
+                            4: expression[39:32] <= 49;
+                            5: expression[47:40] <= 49;
+                            6: expression[55:48] <= 49;
+                            7: expression[63:56] <= 49;
+                        endcase
+                    end
                 end
-            end
-            FOUR: begin
-                if (counter_d == 200) begin op_select <= SEVEN; end
-                if (counter_u == 200) begin op_select <= ONE; end
-                if (counter_r == 200) begin op_select <= FIVE; end
-                if (counter_l == 200) begin op_select <= THREE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 52;
-                        1: expression[15:8]  <= 52;
-                        2: expression[23:16] <= 52;
-                        3: expression[31:24] <= 52;
-                        4: expression[39:32] <= 52;
-                        5: expression[47:40] <= 52;
-                        6: expression[55:48] <= 52;
-                        7: expression[63:56] <= 52;
-                    endcase
+                TWO: begin
+                    if (counter_d == 200) begin op_select <= FIVE; end
+                    if (counter_u == 200) begin op_select <= RNG_Y_PLUS; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= ONE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 50;
+                            1: expression[15:8]  <= 50;
+                            2: expression[23:16] <= 50;
+                            3: expression[31:24] <= 50;
+                            4: expression[39:32] <= 50;
+                            5: expression[47:40] <= 50;
+                            6: expression[55:48] <= 50;
+                            7: expression[63:56] <= 50;
+                        endcase
+                    end
                 end
-            end
-            FIVE: begin
-                if (counter_d == 200) begin op_select <= EIGHT; end
-                if (counter_u == 200) begin op_select <= TWO; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= FOUR; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 53;
-                        1: expression[15:8]  <= 53;
-                        2: expression[23:16] <= 53;
-                        3: expression[31:24] <= 53;
-                        4: expression[39:32] <= 53;
-                        5: expression[47:40] <= 53;
-                        6: expression[55:48] <= 53;
-                        7: expression[63:56] <= 53;
-                    endcase
+                THREE: begin
+                    if (counter_d == 200) begin op_select <= SIX; end
+                    if (counter_u == 200) begin op_select <= ZERO; end
+                    if (counter_r == 200) begin op_select <= FOUR; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 51;
+                            1: expression[15:8]  <= 51;
+                            2: expression[23:16] <= 51;
+                            3: expression[31:24] <= 51;
+                            4: expression[39:32] <= 51;
+                            5: expression[47:40] <= 51;
+                            6: expression[55:48] <= 51;
+                            7: expression[63:56] <= 51;
+                        endcase
+                    end
                 end
-            end
-            SIX: begin
-                if (counter_d == 200) begin op_select <= BACKSPACE; end
-                if (counter_u == 200) begin op_select <= THREE; end
-                if (counter_r == 200) begin op_select <= SEVEN; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 54;
-                        1: expression[15:8]  <= 54;
-                        2: expression[23:16] <= 54;
-                        3: expression[31:24] <= 54;
-                        4: expression[39:32] <= 54;
-                        5: expression[47:40] <= 54;
-                        6: expression[55:48] <= 54;
-                        7: expression[63:56] <= 54;
-                    endcase
+                FOUR: begin
+                    if (counter_d == 200) begin op_select <= SEVEN; end
+                    if (counter_u == 200) begin op_select <= ONE; end
+                    if (counter_r == 200) begin op_select <= FIVE; end
+                    if (counter_l == 200) begin op_select <= THREE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 52;
+                            1: expression[15:8]  <= 52;
+                            2: expression[23:16] <= 52;
+                            3: expression[31:24] <= 52;
+                            4: expression[39:32] <= 52;
+                            5: expression[47:40] <= 52;
+                            6: expression[55:48] <= 52;
+                            7: expression[63:56] <= 52;
+                        endcase
+                    end
                 end
-            end
-            SEVEN: begin
-                if (counter_d == 200) begin op_select <= NINE; end
-                if (counter_u == 200) begin op_select <= FOUR; end
-                if (counter_r == 200) begin op_select <= EIGHT; end
-                if (counter_l == 200) begin op_select <= SIX; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 55;
-                        1: expression[15:8]  <= 55;
-                        2: expression[23:16] <= 55;
-                        3: expression[31:24] <= 55;
-                        4: expression[39:32] <= 55;
-                        5: expression[47:40] <= 55;
-                        6: expression[55:48] <= 55;
-                        7: expression[63:56] <= 55;
-                    endcase
+                FIVE: begin
+                    if (counter_d == 200) begin op_select <= EIGHT; end
+                    if (counter_u == 200) begin op_select <= TWO; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= FOUR; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 53;
+                            1: expression[15:8]  <= 53;
+                            2: expression[23:16] <= 53;
+                            3: expression[31:24] <= 53;
+                            4: expression[39:32] <= 53;
+                            5: expression[47:40] <= 53;
+                            6: expression[55:48] <= 53;
+                            7: expression[63:56] <= 53;
+                        endcase
+                    end
                 end
-            end
-            EIGHT: begin
-                if (counter_d == 200) begin op_select <= POWER; end
-                if (counter_u == 200) begin op_select <= FIVE; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= SEVEN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 56;
-                        1: expression[15:8]  <= 56;
-                        2: expression[23:16] <= 56;
-                        3: expression[31:24] <= 56;
-                        4: expression[39:32] <= 56;
-                        5: expression[47:40] <= 56;
-                        6: expression[55:48] <= 56;
-                        7: expression[63:56] <= 56;
-                    endcase
+                SIX: begin
+                    if (counter_d == 200) begin op_select <= BACKSPACE; end
+                    if (counter_u == 200) begin op_select <= THREE; end
+                    if (counter_r == 200) begin op_select <= SEVEN; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 54;
+                            1: expression[15:8]  <= 54;
+                            2: expression[23:16] <= 54;
+                            3: expression[31:24] <= 54;
+                            4: expression[39:32] <= 54;
+                            5: expression[47:40] <= 54;
+                            6: expression[55:48] <= 54;
+                            7: expression[63:56] <= 54;
+                        endcase
+                    end
                 end
-            end
-            BACKSPACE: begin
-                if (counter_d == 200) begin op_select <= PLUS; end
-                if (counter_u == 200) begin op_select <= SIX; end
-                if (counter_r == 200) begin op_select <= NINE; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
-                    case (index_to_fill - 1)
-                        0: expression[7:0]   <= 0;
-                        1: expression[15:8]  <= 0;
-                        2: expression[23:16] <= 0;
-                        3: expression[31:24] <= 0;
-                        4: expression[39:32] <= 0;
-                        5: expression[47:40] <= 0;
-                        6: expression[55:48] <= 0;
-                        7: expression[63:56] <= 0;
-                    endcase
+                SEVEN: begin
+                    if (counter_d == 200) begin op_select <= NINE; end
+                    if (counter_u == 200) begin op_select <= FOUR; end
+                    if (counter_r == 200) begin op_select <= EIGHT; end
+                    if (counter_l == 200) begin op_select <= SIX; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 55;
+                            1: expression[15:8]  <= 55;
+                            2: expression[23:16] <= 55;
+                            3: expression[31:24] <= 55;
+                            4: expression[39:32] <= 55;
+                            5: expression[47:40] <= 55;
+                            6: expression[55:48] <= 55;
+                            7: expression[63:56] <= 55;
+                        endcase
+                    end
                 end
-            end
-            NINE: begin
-                if (counter_d == 200) begin op_select <= MINUS; end
-                if (counter_u == 200) begin op_select <= SEVEN; end
-                if (counter_r == 200) begin op_select <= POWER; end
-                if (counter_l == 200) begin op_select <= BACKSPACE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 57;
-                        1: expression[15:8]  <= 57;
-                        2: expression[23:16] <= 57;
-                        3: expression[31:24] <= 57;
-                        4: expression[39:32] <= 57;
-                        5: expression[47:40] <= 57;
-                        6: expression[55:48] <= 57;
-                        7: expression[63:56] <= 57;
-                    endcase
+                EIGHT: begin
+                    if (counter_d == 200) begin op_select <= POWER; end
+                    if (counter_u == 200) begin op_select <= FIVE; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= SEVEN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 56;
+                            1: expression[15:8]  <= 56;
+                            2: expression[23:16] <= 56;
+                            3: expression[31:24] <= 56;
+                            4: expression[39:32] <= 56;
+                            5: expression[47:40] <= 56;
+                            6: expression[55:48] <= 56;
+                            7: expression[63:56] <= 56;
+                        endcase
+                    end
                 end
-            end
-            POWER: begin
-                if (counter_d == 200) begin op_select <= VAR_X; end
-                if (counter_u == 200) begin op_select <= EIGHT; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= NINE; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 94;
-                        1: expression[15:8]  <= 94;
-                        2: expression[23:16] <= 94;
-                        3: expression[31:24] <= 94;
-                        4: expression[39:32] <= 94;
-                        5: expression[47:40] <= 94;
-                        6: expression[55:48] <= 94;
-                        7: expression[63:56] <= 94;
-                    endcase
+                BACKSPACE: begin
+                    if (counter_d == 200) begin op_select <= PLUS; end
+                    if (counter_u == 200) begin op_select <= SIX; end
+                    if (counter_r == 200) begin op_select <= NINE; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
+                        case (index_to_fill - 1)
+                            0: expression[7:0]   <= 0;
+                            1: expression[15:8]  <= 0;
+                            2: expression[23:16] <= 0;
+                            3: expression[31:24] <= 0;
+                            4: expression[39:32] <= 0;
+                            5: expression[47:40] <= 0;
+                            6: expression[55:48] <= 0;
+                            7: expression[63:56] <= 0;
+                        endcase
+                    end
                 end
-            end
-            PLUS: begin
-                if (counter_d == 200) begin op_select <= RNG_X_PLUS; end
-                if (counter_u == 200) begin op_select <= BACKSPACE; end
-                if (counter_r == 200) begin op_select <= MINUS; end
-                if (counter_l == 200) begin op_select <= SIN; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 43;
-                        1: expression[15:8]  <= 43;
-                        2: expression[23:16] <= 43;
-                        3: expression[31:24] <= 43;
-                        4: expression[39:32] <= 43;
-                        5: expression[47:40] <= 43;
-                        6: expression[55:48] <= 43;
-                        7: expression[63:56] <= 43;
-                    endcase
+                NINE: begin
+                    if (counter_d == 200) begin op_select <= MINUS; end
+                    if (counter_u == 200) begin op_select <= SEVEN; end
+                    if (counter_r == 200) begin op_select <= POWER; end
+                    if (counter_l == 200) begin op_select <= BACKSPACE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 57;
+                            1: expression[15:8]  <= 57;
+                            2: expression[23:16] <= 57;
+                            3: expression[31:24] <= 57;
+                            4: expression[39:32] <= 57;
+                            5: expression[47:40] <= 57;
+                            6: expression[55:48] <= 57;
+                            7: expression[63:56] <= 57;
+                        endcase
+                    end
                 end
-            end
-            MINUS: begin
-                if (counter_d == 200) begin op_select <= RNG_X_PLUS; end
-                if (counter_u == 200) begin op_select <= NINE; end
-                if (counter_r == 200) begin op_select <= VAR_X; end
-                if (counter_l == 200) begin op_select <= PLUS; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 45;
-                        1: expression[15:8]  <= 45;
-                        2: expression[23:16] <= 45;
-                        3: expression[31:24] <= 45;
-                        4: expression[39:32] <= 45;
-                        5: expression[47:40] <= 45;
-                        6: expression[55:48] <= 45;
-                        7: expression[63:56] <= 45;
-                    endcase
+                POWER: begin
+                    if (counter_d == 200) begin op_select <= VAR_X; end
+                    if (counter_u == 200) begin op_select <= EIGHT; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= NINE; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 94;
+                            1: expression[15:8]  <= 94;
+                            2: expression[23:16] <= 94;
+                            3: expression[31:24] <= 94;
+                            4: expression[39:32] <= 94;
+                            5: expression[47:40] <= 94;
+                            6: expression[55:48] <= 94;
+                            7: expression[63:56] <= 94;
+                        endcase
+                    end
                 end
-            end
-            VAR_X: begin
-                if (counter_d == 200) begin op_select <= RNG_X_PLUS; end
-                if (counter_u == 200) begin op_select <= POWER; end
-                if (counter_r == 200) begin op_select <= SIN; end
-                if (counter_l == 200) begin op_select <= MINUS; end
-                if (counter_c == 200) begin
-                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                    case (index_to_fill)
-                        0: expression[7:0]   <= 120;
-                        1: expression[15:8]  <= 120;
-                        2: expression[23:16] <= 120;
-                        3: expression[31:24] <= 120;
-                        4: expression[39:32] <= 120;
-                        5: expression[47:40] <= 120;
-                        6: expression[55:48] <= 120;
-                        7: expression[63:56] <= 120;
-                    endcase
+                PLUS: begin
+                    if (counter_d == 200) begin op_select <= RNG_X_PLUS; end
+                    if (counter_u == 200) begin op_select <= BACKSPACE; end
+                    if (counter_r == 200) begin op_select <= MINUS; end
+                    if (counter_l == 200) begin op_select <= SIN; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 43;
+                            1: expression[15:8]  <= 43;
+                            2: expression[23:16] <= 43;
+                            3: expression[31:24] <= 43;
+                            4: expression[39:32] <= 43;
+                            5: expression[47:40] <= 43;
+                            6: expression[55:48] <= 43;
+                            7: expression[63:56] <= 43;
+                        endcase
+                    end
                 end
-            end
-            RNG_X_MINUS: begin
-                if (counter_d == 200) begin op_select <= RNG_Y_MINUS; end
-                if (counter_u == 200) begin op_select <= POLYNOM; end
-                if (counter_r == 200) begin op_select <= RNG_X_PLUS; end
-                if (counter_l == 200) begin op_select <= RNG_X_PLUS; end
-                if (counter_c == 200) begin
-                    case (func_select)
-                        3'b001: begin
-                            rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
-                        end
-                        3'b010: begin
-                            rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
-                        end
-                        3'b011: begin
-                            rngx <= (rngx == 8192) ? 8192 : rngx - 8192;
-                        end
-                        3'b100: begin
-                            rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
-                        end
-                    endcase
-                    // to be filled
+                MINUS: begin
+                    if (counter_d == 200) begin op_select <= RNG_X_PLUS; end
+                    if (counter_u == 200) begin op_select <= NINE; end
+                    if (counter_r == 200) begin op_select <= VAR_X; end
+                    if (counter_l == 200) begin op_select <= PLUS; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 45;
+                            1: expression[15:8]  <= 45;
+                            2: expression[23:16] <= 45;
+                            3: expression[31:24] <= 45;
+                            4: expression[39:32] <= 45;
+                            5: expression[47:40] <= 45;
+                            6: expression[55:48] <= 45;
+                            7: expression[63:56] <= 45;
+                        endcase
+                    end
                 end
-            end
-            RNG_X_PLUS: begin
-                if (counter_d == 200) begin op_select <= RNG_Y_PLUS; end
-                if (counter_u == 200) begin op_select <= VAR_X; end
-                if (counter_r == 200) begin op_select <= RNG_X_MINUS; end
-                if (counter_l == 200) begin op_select <= RNG_X_MINUS; end
-                if (counter_c == 200) begin
-                    case (func_select)
-                        3'b001: begin
-                            rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
-                        end
-                        3'b010: begin
-                            rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
-                        end
-                        3'b011: begin
-                            rngx <= (rngx > 40960) ? 40960 : rngx + 8192;
-                        end
-                        3'b100: begin
-                            rngx <= (rngx == (1000 << 16)) ? (1000 << 16) : rngx + (5 << 16);
-                        end
-                    endcase
-                    // to be filled
+                VAR_X: begin
+                    if (counter_d == 200) begin op_select <= RNG_X_PLUS; end
+                    if (counter_u == 200) begin op_select <= POWER; end
+                    if (counter_r == 200) begin op_select <= SIN; end
+                    if (counter_l == 200) begin op_select <= MINUS; end
+                    if (counter_c == 200) begin
+                        index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                        case (index_to_fill)
+                            0: expression[7:0]   <= 120;
+                            1: expression[15:8]  <= 120;
+                            2: expression[23:16] <= 120;
+                            3: expression[31:24] <= 120;
+                            4: expression[39:32] <= 120;
+                            5: expression[47:40] <= 120;
+                            6: expression[55:48] <= 120;
+                            7: expression[63:56] <= 120;
+                        endcase
+                    end
                 end
-            end
-            RNG_Y_MINUS: begin
-                if (counter_d == 200) begin op_select <= SIN; end
-                if (counter_u == 200) begin op_select <= RNG_X_MINUS; end
-                if (counter_r == 200) begin op_select <= RNG_Y_PLUS; end
-                if (counter_l == 200) begin op_select <= RNG_Y_PLUS; end
-                if (counter_c == 200) begin
-                    case (func_select)
-                        3'b001: begin
-                            rngy <= (rngy == 2621) ? 2621 : rngy - 2621;
-                        end
-                        3'b010: begin
-                            rngy <= (rngy == 2621) ? 2621 : rngy - 2621;
-                        end
-                        3'b011: begin
-                            rngy <= (rngy == 78643) ? 78643 : rngy - 78643; 
-                        end
-                        3'b100: begin
-                            rngy <= (rngy == (1 << 16)) ? (1 << 16) : rngy - (1 << 16);
-                        end
-                    endcase
-                    // to be filled
+                RNG_X_MINUS: begin
+                    if (counter_d == 200) begin op_select <= RNG_Y_MINUS; end
+                    if (counter_u == 200) begin op_select <= POLYNOM; end
+                    if (counter_r == 200) begin op_select <= RNG_X_PLUS; end
+                    if (counter_l == 200) begin op_select <= RNG_X_PLUS; end
+                    if (counter_c == 200) begin
+                        case (func_select)
+                            3'b001: begin
+                                rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
+                            end
+                            3'b010: begin
+                                rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
+                            end
+                            3'b011: begin
+                                rngx <= (rngx == 8192) ? 8192 : rngx - 8192;
+                            end
+                            3'b100: begin
+                                rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
+                            end
+                        endcase
+                        // to be filled
+                    end
                 end
-            end
-            RNG_Y_PLUS: begin
-                if (counter_d == 200) begin op_select <= TWO; end
-                if (counter_u == 200) begin op_select <= RNG_X_PLUS; end
-                if (counter_r == 200) begin op_select <= RNG_Y_MINUS; end
-                if (counter_l == 200) begin op_select <= RNG_Y_MINUS; end
-                if (counter_c == 200) begin
-                    case (func_select)
-                        3'b001: begin
-                            rngy <= (rngy > 13105) ? 13105 /* 0.2 */ : rngy + 2621;
-                        end
-                        3'b010: begin
-                            rngy <= (rngy > 13105) ? 13105 /* 0.2 */ : rngy + 2621;
-                        end
-                        3'b011: begin
-                            rngy <= (rngy > 393215) ? 393215 /* 6 */ : rngy + 78643;
-                        end
-                        3'b100: begin
-                            rngy <= (rngy == (200 << 16)) ? (200 << 16) : rngy + (1 << 16);
-                        end
-                    endcase
-                    // to be filled
+                RNG_X_PLUS: begin
+                    if (counter_d == 200) begin op_select <= RNG_Y_PLUS; end
+                    if (counter_u == 200) begin op_select <= VAR_X; end
+                    if (counter_r == 200) begin op_select <= RNG_X_MINUS; end
+                    if (counter_l == 200) begin op_select <= RNG_X_MINUS; end
+                    if (counter_c == 200) begin
+                        case (func_select)
+                            3'b001: begin
+                                rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
+                            end
+                            3'b010: begin
+                                rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
+                            end
+                            3'b011: begin
+                                rngx <= (rngx > 40960) ? 40960 : rngx + 8192;
+                            end
+                            3'b100: begin
+                                rngx <= (rngx == (1000 << 16)) ? (1000 << 16) : rngx + (5 << 16);
+                            end
+                        endcase
+                        // to be filled
+                    end
                 end
-            end
-        endcase
+                RNG_Y_MINUS: begin
+                    if (counter_d == 200) begin op_select <= SIN; end
+                    if (counter_u == 200) begin op_select <= RNG_X_MINUS; end
+                    if (counter_r == 200) begin op_select <= RNG_Y_PLUS; end
+                    if (counter_l == 200) begin op_select <= RNG_Y_PLUS; end
+                    if (counter_c == 200) begin
+                        case (func_select)
+                            3'b001: begin
+                                rngy <= (rngy == 2621) ? 2621 : rngy - 2621;
+                            end
+                            3'b010: begin
+                                rngy <= (rngy == 2621) ? 2621 : rngy - 2621;
+                            end
+                            3'b011: begin
+                                rngy <= (rngy == 78643) ? 78643 : rngy - 78643; 
+                            end
+                            3'b100: begin
+                                rngy <= (rngy == (1 << 16)) ? (1 << 16) : rngy - (1 << 16);
+                            end
+                        endcase
+                        // to be filled
+                    end
+                end
+                RNG_Y_PLUS: begin
+                    if (counter_d == 200) begin op_select <= TWO; end
+                    if (counter_u == 200) begin op_select <= RNG_X_PLUS; end
+                    if (counter_r == 200) begin op_select <= RNG_Y_MINUS; end
+                    if (counter_l == 200) begin op_select <= RNG_Y_MINUS; end
+                    if (counter_c == 200) begin
+                        case (func_select)
+                            3'b001: begin
+                                rngy <= (rngy > 13105) ? 13105 /* 0.2 */ : rngy + 2621;
+                            end
+                            3'b010: begin
+                                rngy <= (rngy > 13105) ? 13105 /* 0.2 */ : rngy + 2621;
+                            end
+                            3'b011: begin
+                                rngy <= (rngy > 393215) ? 393215 /* 6 */ : rngy + 78643;
+                            end
+                            3'b100: begin
+                                rngy <= (rngy == (200 << 16)) ? (200 << 16) : rngy + (1 << 16);
+                            end
+                        endcase
+                        // to be filled
+                    end
+                end
+            endcase
+            counter <= 0;
+        end 
+        else begin
+            counter <= counter + 1;
+        end
+        
     end
     
     wire is_on_bit;
