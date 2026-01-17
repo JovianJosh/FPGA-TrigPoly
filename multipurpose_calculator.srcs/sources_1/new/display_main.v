@@ -26,8 +26,11 @@ module display_main(
     input btnC,
     input btnL,
     input btnR,
+    input uart_done,
+    input [7:0] uart_message,
     output [7:0] JA,
-    output [7:0] JB
+    output [7:0] JB,
+    output [7:0] leds
     );
     
     wire clk_6p25mhz;
@@ -171,6 +174,7 @@ module display_main(
         .btnR(btnR),
         .btnL(btnL),
         .btnC(btnC),
+        .uart_message(uart_message),
         .pixel_index(pixel_index_left),
         .oled_colour(graphic_left_oled_colour),
         .exit(exit_flag_graphic_left),
@@ -179,7 +183,9 @@ module display_main(
         .expression(graphic_left_expression),
         .is_active(is_in_graphic_left),
         .rngx(zoom_x),
-        .rngy(zoom_y)
+        .rngy(zoom_y),
+        .leds(leds),
+        .uart_done(uart_done)
     );
     
     always @ (posedge basys_clock) 

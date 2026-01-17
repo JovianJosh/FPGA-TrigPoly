@@ -30,7 +30,8 @@ module main(
     input Basys_RX,
     output Basys_TX,
     output [7:0] JA,
-    output [7:0] JB
+    output [7:0] JB,
+    output [7:0] leds
     );
     
     // Sync RX 
@@ -93,8 +94,11 @@ module main(
         .btnC(btnC),
         .btnL(btnL),
         .btnR(btnR),
+        .uart_message(rx_data),
         .JA(JA),
-        .JB(JB)
+        .JB(JB),
+        .leds(leds),
+        .uart_done(rx_done)
     );
     
 endmodule
