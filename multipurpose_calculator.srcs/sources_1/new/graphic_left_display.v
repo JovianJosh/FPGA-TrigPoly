@@ -42,8 +42,7 @@ module graphic_left_display(
     // 100 -> polynom
     output reg [63:0] expression = 0,
     output reg [31:0] rngx = 0, // Q16.16
-    output reg [31:0] rngy = 0, // Q16.16
-    output reg [7:0] leds = 0
+    output reg [31:0] rngy = 0 // Q16.16
     );
     /* Selection state */
     localparam SIN = 0;
@@ -315,7 +314,6 @@ module graphic_left_display(
                 uart_message == 120 || uart_message == 43 || 
                 uart_message == 45 || uart_message == 94) begin // 0 to 9 
                 index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                leds[7:0] <= uart_message[7:0];
                 case (index_to_fill)
                     0: expression[7:0]   <= uart_message[7:0];
                     1: expression[15:8]  <= uart_message[7:0];

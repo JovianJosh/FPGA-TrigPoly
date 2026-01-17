@@ -38,7 +38,7 @@ def send_ascii(value):
         print(f"Sent {value:08b} (0x{value:02X}) | Received {recv:08b} (0x{recv:02X})")
         print("✓ Match" if recv == value else "✗ Mismatch")
 
-print("Press 0 until 9 for number, x for variable, backspace/delete for backspace, +/-/^ for operator, q to quit")
+print("Press 0 until 9 for number, x for variable, backspace/delete for backspace, +/-/^ for operator, . for comma, q to quit")
 
 try:
     while True:
@@ -51,7 +51,7 @@ try:
         if key in ('\x08', '\x7f'):
             send_ascii(0x08)
 
-        if key.isdigit() or key in ('x', '+', '-', '^'):
+        if key.isdigit() or key in ('x', '+', '-', '^', "."):
             value = ord(key)
             send_ascii(value)
 

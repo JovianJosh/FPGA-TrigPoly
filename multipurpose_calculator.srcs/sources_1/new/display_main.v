@@ -29,8 +29,7 @@ module display_main(
     input uart_done,
     input [7:0] uart_message,
     output [7:0] JA,
-    output [7:0] JB,
-    output [7:0] leds
+    output [7:0] JB
     );
     
     wire clk_6p25mhz;
@@ -186,7 +185,6 @@ module display_main(
         .is_active(is_in_graphic_left),
         .rngx(zoom_x),
         .rngy(zoom_y),
-        .leds(leds),
         .uart_done(uart_done)
     );
     

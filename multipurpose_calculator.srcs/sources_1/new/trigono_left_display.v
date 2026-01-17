@@ -217,7 +217,8 @@ module trigono_left_display(
     always @ (posedge basys_clock)
     begin
         if (is_active && uart_done) begin
-            if (uart_message >= 48 && uart_message <= 57) begin // 0 to 9 
+            if (uart_message >= 48 && uart_message <= 57 
+                || uart_message == 46) begin // 0 to 9, and comma 
                 index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
                 case (index_to_fill)
                     0: number[7:0]   <= uart_message[7:0];
