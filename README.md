@@ -29,7 +29,7 @@ Core supported features include:
 
 ### 2. Trigonometric Calculator
 
-- Supported functions: `sin(x)`, `cos(x)`, `atan(x), atan2(x)`
+- Supported functions: `sin(x)`, `cos(x)`, `atan(x)`
 - Computation method:
   - Taylor series approximation
   - Horner’s method for efficient polynomial evaluation
@@ -60,7 +60,7 @@ Graphs are rendered directly on the OLED in real time.
 
 ## Controls (FPGA Input)
 
-### Navigation (Left OLED)
+### General Navigation
 
 - **BTNU / BTND**: Move up / down
 - **BTNL / BTNR**: Move left / right
@@ -69,11 +69,11 @@ Graphs are rendered directly on the OLED in real time.
 
 ### Graphics Control (Right OLED)
 
-- **BTNU / BTND / BTNL / BTNR**: Pan graph
+- **BTNU / BTND / BTNL / BTNR**: Shift graph
 - **BTNC**: Reset graph to center
 - **BTNL (Long Press)**: Transfer control to left OLED (graphics mode)
 
-For controls using UART, please review the instruction when `/RPi/main.py` is run. 
+PS: For controls using UART, please review the instruction when `/RPi/main.py` is run. 
 
 ## Project Setup Instructions
 
