@@ -92,7 +92,9 @@ module display_main(
         .btnR(btnR),
         .btnC(btnC),
         .zoom_x(zoom_x),
-        .zoom_y(zoom_y)
+        .zoom_y(zoom_y),
+        .uart_message(uart_message),
+        .uart_done(uart_done)
     );
     
     reg [15:0] oled_colour_right = 16'b00000_000000_00000;
