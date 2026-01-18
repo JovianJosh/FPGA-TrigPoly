@@ -26,6 +26,8 @@ module main_menu(
     input btnC,
     input [12:0] pixel_index,
     input is_active,
+    input [7:0] uart_message,
+    input uart_done,
     output reg [15:0] oled_colour = 16'b00000_000000_00000,
     output reg [2:0] selected_menu = 3'b000
     );
@@ -131,18 +133,47 @@ module main_menu(
         end
     end
     
-    always @ (posedge clk_1000hz)
+    parameter w = 8'b01110111,
+              a = 8'b01100001,
+              s = 8'b01110011,
+              d = 8'b01100100,
+              space = 8'b00100000;
+              
+    reg [17:0] counter = 0;
+    
+    always @ (posedge basys_clock)
     begin
-        if (counter_u == 200) begin
-            current_select <= (current_select == 2) ? 7 : current_select - 1;
-            out[current_select][0] <= 0;
-            out[(current_select == 2) ? 7 : current_select - 1][0] <= 62;
+        if (is_active && uart_done) begin
+            case (uart_message)
+                w: begin
+                    current_select <= (current_select == 2) ? 7 : current_select - 1;
+                    out[current_select][0] <= 0;
+                    out[(current_select == 2) ? 7 : current_select - 1][0] <= 62;
+                end 
+                s: begin
+                    current_select <= (current_select == 7) ? 2 : current_select + 1;
+                    out[current_select][0] <= 0;
+                    out[(current_select == 7) ? 2 : current_select + 1][0] <= 62;
+                end 
+                
+            endcase
         end
-        if (counter_d == 200) begin
-            current_select <= (current_select == 7) ? 2 : current_select + 1;
-            out[current_select][0] <= 0;
-            out[(current_select == 7) ? 2 : current_select + 1][0] <= 62;
-        end
+        if (counter == 99_999) begin
+            if (counter_u == 200) begin
+                current_select <= (current_select == 2) ? 7 : current_select - 1;
+                out[current_select][0] <= 0;
+                out[(current_select == 2) ? 7 : current_select - 1][0] <= 62;
+            end
+            if (counter_d == 200) begin
+                current_select <= (current_select == 7) ? 2 : current_select + 1;
+                out[current_select][0] <= 0;
+                out[(current_select == 7) ? 2 : current_select + 1][0] <= 62;
+            end
+            
+            counter <= 0;
+        end 
+        
+        else counter <= counter + 1;
     end 
     
     // If is_active change from 0 to 1, that means 'exit' get detected, so reset selected_menu

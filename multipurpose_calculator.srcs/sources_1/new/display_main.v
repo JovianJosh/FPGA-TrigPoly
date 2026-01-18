@@ -55,7 +55,9 @@ module display_main(
         .is_active(is_in_main_menu),
         .pixel_index(pixel_index_right),
         .oled_colour(main_menu_oled_colour),
-        .selected_menu(selected_menu)
+        .selected_menu(selected_menu),
+        .uart_message(uart_message),
+        .uart_done(uart_done)
     );
     
     wire [15:0] trigono_right_oled_colour;

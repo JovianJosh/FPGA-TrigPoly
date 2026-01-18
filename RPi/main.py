@@ -4,7 +4,7 @@ import sys
 import tty
 import termios
 
-PORT = "/dev/serial0"
+PORT = "/dev/ttyAMA0"
 BAUDRATE = 115200
 TIMEOUT = 5
 
@@ -51,7 +51,7 @@ try:
         if key in ('\x08', '\x7f'):
             send_ascii(0x08)
 
-        if key.isdigit() or key in ('x', '+', '-', '^', "."):
+        if key.isdigit() or key in ('x', '+', '-', '^', ".", "w", "a", "s", "d", " "):
             value = ord(key)
             send_ascii(value)
 

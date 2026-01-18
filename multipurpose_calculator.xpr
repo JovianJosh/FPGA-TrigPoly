@@ -3,7 +3,7 @@
 <!--                                                         -->
 <!-- Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.   -->
 
-<Project Version="7" Minor="38" Path="C:/Users/kenpe/FPGA-TrigPoly/multipurpose_calculator.xpr">
+<Project Version="7" Minor="38" Path="C:/NUS_MODS/Projects/FPGA/FPGA-TrigPoly-main/multipurpose_calculator.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
     <Option Name="Id" Val="532c1ec4bf9e44588f6bc274cc4db479"/>
