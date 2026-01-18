@@ -38,30 +38,41 @@ def send_ascii(value):
         print(f"Sent {value:08b} (0x{value:02X}) | Received {recv:08b} (0x{recv:02X})")
         print("✓ Match" if recv == value else "✗ Mismatch")
 
-print("Press")
+print("USER GUIDE")
+print("MAIN MENU")
 print("=" * 50)
-print("NORMAL MODE")
-print("0 until 9 for number,")
-print("x for variable,")
-print("backspace/delete for backspace,")
-print("+/-/^ for operator, ")
-print(". for comma,")
-print("[space] to go back to main menu")
+print("w/d to navigate up down")
 print("[enter] to select")
-print("w/a/s/d to navigate up down")
-print(">/< to change control to right/left")
+print()
+
+print("GENERAL INPUT")
+print("=" * 50)
+print("Use 0 until 9 for number")
+print("Use x for variable")
+print("Use backspace/delete for backspace")
+print("Use +/-/^ for operator")
+print("Use . for comma")
 print("q to quit")
+print("[space] to go back to main menu")
+print()
+
+print("TRIGONOMETRY MODE")
+print("=" * 50)
+print("a to switch between x and y (for atan2 only)")
+print()
 
 print("GRAPHIC MODE")
+print("=" * 50)
+print(">/< to change control to right/left")
+print("(Left) w/d to select equations")
 print("(Left) i/j/k/l to zoom in zoom out graphic")
 print("(Right) w/a/s/d to move around the graph")
 print("(Right) [space] to reset to center")
-
+print()
 
 try:
     while True:
         key = getch()
-        print(ord(key))
 
         if key == 'q':
             print("Exit requested")
