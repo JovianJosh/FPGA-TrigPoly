@@ -43,6 +43,7 @@ print("Press 0 until 9 for number, x for variable, backspace/delete for backspac
 try:
     while True:
         key = getch()
+        print(ord(key))
 
         if key == 'q':
             print("Exit requested")
@@ -50,6 +51,9 @@ try:
 
         if key in ('\x08', '\x7f'):
             send_ascii(0x08)
+        
+        if ord(key) == 13:
+            send_ascii(0x0D)
 
         if key.isdigit() or key in ('x', '+', '-', '^', ".", "w", "a", "s", "d", " "):
             value = ord(key)

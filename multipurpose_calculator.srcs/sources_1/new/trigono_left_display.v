@@ -33,7 +33,7 @@ module trigono_left_display(
     input is_active,
     output reg [15:0] oled_colour = 16'b00000_000000_00000,
     output reg exit = 0,
-    output reg [2:0] func_select = 3'b000,
+    output reg [2:0] func_select = 3'b001,
     /*
         000: no function selected
         001: sin
@@ -205,15 +205,28 @@ module trigono_left_display(
         end
     end 
     
-    always @ (posedge clk_1000hz)
+    parameter space = 8'b00100000;
+    reg [17:0] ctr = 0;
+    always @ (posedge basys_clock)
     begin
-        if (counter_c == 1000) begin exit <= 1; end
-        else begin exit <= 0; end
+        if (uart_done && is_active) begin
+            if (uart_message == space) exit <= 1;
+            else exit <= 0;
+            end
+        if (ctr == 99_999) begin
+            if (counter_c == 1000) exit <= 1;
+            else exit <= 0;
+            ctr <= 0;
+        end
+        else ctr <= ctr + 1;
     end
     
     reg [3:0] index_to_fill = 0;
     reg [3:0] op_select = SIN;
     reg [31:0] counter = 0;
+    parameter w = 8'b01110111,
+              s = 8'b01110011,
+              enter = 8'b00001101;
     always @ (posedge basys_clock)
     begin
         if (is_active && uart_done) begin
@@ -231,6 +244,20 @@ module trigono_left_display(
                     7: number[63:56] <= uart_message[7:0];
                 endcase
             end
+            if (uart_message == w) begin
+                if (op_select == SIN) op_select <= ATAN2;
+                else op_select <= op_select - 1;
+            end
+            
+            if (uart_message == s) begin
+                if (op_select == ATAN2) op_select <= SIN;
+                else op_select <= op_select + 1;
+            end
+            
+            if (uart_message == enter) begin
+                func_select <= op_select + 1;
+            end
+            
             if (uart_message == 8) begin
                 index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
                 case (index_to_fill - 1)
