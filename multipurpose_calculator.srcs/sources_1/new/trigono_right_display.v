@@ -245,14 +245,27 @@ module trigono_right_display(
         out[3][9] <= number[55:48];
         out[3][10] <= number[63:56];
         
-        out[4][3] <= number2[7:0];
-        out[4][4] <= number2[15:8];
-        out[4][5] <= number2[23:16];
-        out[4][6] <= number2[31:24];
-        out[4][7] <= number2[39:32];
-        out[4][8] <= number2[47:40];
-        out[4][9] <= number2[55:48];
-        out[4][10] <= number2[63:56];
+        if (func_select == 3'b100) begin
+            out[4][3] <= number2[7:0];
+            out[4][4] <= number2[15:8];
+            out[4][5] <= number2[23:16];
+            out[4][6] <= number2[31:24];
+            out[4][7] <= number2[39:32];
+            out[4][8] <= number2[47:40];
+            out[4][9] <= number2[55:48];
+            out[4][10] <= number2[63:56];
+        end
+        else begin
+            out[4][3] <= 0;
+            out[4][4] <= 0;
+            out[4][5] <= 0;
+            out[4][6] <= 0;
+            out[4][7] <= 0;
+            out[4][8] <= 0;
+            out[4][9] <= 0;
+            out[4][10] <= 0;
+        end
+
     end
     
     always @ (posedge basys_clock)

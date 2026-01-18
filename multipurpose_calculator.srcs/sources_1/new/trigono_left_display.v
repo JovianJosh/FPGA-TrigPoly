@@ -233,6 +233,9 @@ module trigono_left_display(
               a = 97;
     always @ (posedge basys_clock)
     begin
+        if (func_select != 3'b100) begin
+            flag <= 1;
+        end
         if (is_active && uart_done) begin
             if (uart_message >= 48 && uart_message <= 57 
                 || uart_message == 46) begin // 0 to 9, and comma 
@@ -277,7 +280,7 @@ module trigono_left_display(
                 func_select <= op_select + 1;
             end
             
-            if (uart_message == a) begin
+            if (uart_message == a && func_select == 3'b100) begin
                 flag <= !flag;
             end
             

@@ -38,10 +38,13 @@ module graphic_right_display(
     input btnL,
     input btnR,
     input btnC,
+    input uart_done,
+    input [7:0] uart_message,
     input [31:0] zoom_x, // Q16.16
     input [31:0] zoom_y, // Q16.16
     output reg persist = 0,
-    output reg [15:0] oled_colour = 16'b00000_000000_00000
+    output reg [15:0] oled_colour = 16'b00000_000000_00000,
+    output reg [3:0] leds = 0
     );
     
     function automatic signed [31:0] qmul;
@@ -355,29 +358,59 @@ module graphic_right_display(
         end
     end
     
-    always @ (posedge clk_1000hz)
+    reg [31:0] counter = 0;
+    always @ (posedge basys_clock)
     begin
-        if (counter_d == 200) begin 
-            center_row <= (center_row == 63) ? center_row : center_row + 1;
+        if (is_active && uart_done) begin
+            case (uart_message)
+                119: begin // w
+                    center_row <= (center_row == 0) ? center_row : center_row - 1;
+                end
+                97: begin // a
+                    center_col <= (center_col == 0) ? center_col : center_col - 1;
+                end
+                115: begin // s
+                    center_row <= (center_row == 63) ? center_row : center_row + 1;
+                end
+                100: begin // 100
+                    center_col <= (center_col == 95) ? center_col : center_col + 1;
+                end
+                32: begin // space
+                    center_col <= 47;
+                    center_row <= 27;
+                end
+            endcase
         end
-        if (counter_u == 200) begin
-            center_row <= (center_row == 0) ? center_row : center_row - 1;
+        if (counter == 99_999) begin 
+            if (counter_d == 200) begin 
+                center_row <= (center_row == 63) ? center_row : center_row + 1;
+            end
+            if (counter_u == 200) begin
+                center_row <= (center_row == 0) ? center_row : center_row - 1;
+            end
+            if (counter_l == 200) begin
+                center_col <= (center_col == 0) ? center_col : center_col - 1;
+            end
+            if (counter_r == 200) begin
+                center_col <= (center_col == 95) ? center_col : center_col + 1;
+            end
+            if (counter_c == 200) begin
+                center_col <= 47;
+                center_row <= 27;
+            end
+            counter <= 0;
         end
-        if (counter_l == 200) begin
-            center_col <= (center_col == 0) ? center_col : center_col - 1;
-        end
-        if (counter_r == 200) begin
-            center_col <= (center_col == 95) ? center_col : center_col + 1;
-        end
-        if (counter_c == 200) begin
-            center_col <= 47;
-            center_row <= 27;
+        else begin
+            counter <= counter + 1;
         end
     end
     
     reg prev_is_active = 1;
     always @ (posedge basys_clock)
     begin
+        if (is_active && uart_done && uart_message == 60) begin
+            persist <= 0;
+        end
         prev_is_active <= is_active;
         if (~prev_is_active && is_active) begin
             persist <= 1;

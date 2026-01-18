@@ -296,12 +296,27 @@ module graphic_left_display(
         end
     end 
     
-    always @ (posedge clk_1000hz)
+    reg [31:0] jump_counter = 0;
+    always @ (posedge basys_clock)
     begin
-        if (counter_r == 1000) begin jump_to_right <= 1; end
-        else begin jump_to_right <= 0; end
-        if (counter_c == 1000) begin exit <= 1; end
-        else begin exit <= 0; end
+        if (is_active && uart_done) begin
+            if (uart_message == 32) begin // ' '
+                exit <= 1;
+            end
+            if (uart_message == 62) begin // '>'
+                jump_to_right <= 1;
+            end
+        end
+        if (jump_counter == 99_999) begin
+            if (counter_r == 1000) begin jump_to_right <= 1; end
+            else begin jump_to_right <= 0; end
+            if (counter_c == 1000) begin exit <= 1; end
+            else begin exit <= 0; end
+            jump_counter <= 0;
+        end
+        else begin
+            jump_counter <= jump_counter + 1;
+        end
     end
     
     reg [3:0] index_to_fill = 0;
@@ -336,6 +351,112 @@ module graphic_left_display(
                     5: expression[47:40] <= 0;
                     6: expression[55:48] <= 0;
                     7: expression[63:56] <= 0;
+                endcase
+            end
+            if (uart_message == 115) begin // s
+                case (op_select)
+                    SIN: op_select <= COS;
+                    COS: op_select <= ATAN;
+                    ATAN: op_select <= POLYNOM;
+                    POLYNOM: op_select <= SIN;
+                    default: op_select <= SIN;
+                endcase
+            end
+            if (uart_message == 119) begin // w
+                case (op_select)
+                    SIN: op_select <= POLYNOM;
+                    COS: op_select <= SIN;
+                    ATAN: op_select <= COS;
+                    POLYNOM: op_select <= ATAN;
+                    default: op_select <= POLYNOM;
+                endcase
+            end
+            if (uart_message == 13) begin // enter
+                case (op_select)
+                    SIN: begin
+                        func_select <= 3'b001;
+                        rngx <= (5 << 16);
+                        rngy <= 2612;
+                    end
+                    COS: begin
+                        func_select <= 3'b010;
+                        rngx <= (5 << 16);
+                        rngy <= 2612; // 0.04 
+                    end
+                    ATAN: begin
+                        func_select <= 3'b011;
+                        rngx <= 8192; // 0.125
+                        rngy <= 78643; // 1.2 
+                    end
+                    POLYNOM: begin
+                        func_select <= 3'b100;
+                        rngx <= (5 << 16);
+                        rngy <= (1 << 16); 
+                    end
+                endcase
+            end
+            if (uart_message == 105) begin // i -> add y 
+                case (func_select)
+                    3'b001: begin
+                        rngy <= (rngy > 13105) ? 13105 /* 0.2 */ : rngy + 2621;
+                    end
+                    3'b010: begin
+                        rngy <= (rngy > 13105) ? 13105 /* 0.2 */ : rngy + 2621;
+                    end
+                    3'b011: begin
+                        rngy <= (rngy > 393215) ? 393215 /* 6 */ : rngy + 78643;
+                    end
+                    3'b100: begin
+                        rngy <= (rngy == (200 << 16)) ? (200 << 16) : rngy + (1 << 16);
+                    end
+                endcase
+            end
+            if (uart_message == 106) begin // j -> minus x
+                case (func_select)
+                    3'b001: begin
+                        rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
+                    end
+                    3'b010: begin
+                        rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
+                    end
+                    3'b011: begin
+                        rngx <= (rngx == 8192) ? 8192 : rngx - 8192;
+                    end
+                    3'b100: begin
+                        rngx <= (rngx == (5 << 16)) ? (5 << 16) : rngx - (5 << 16);
+                    end
+                endcase
+            end
+            if (uart_message == 107) begin // k -> minus y
+                case (func_select)
+                    3'b001: begin
+                        rngy <= (rngy == 2621) ? 2621 : rngy - 2621;
+                    end
+                    3'b010: begin
+                        rngy <= (rngy == 2621) ? 2621 : rngy - 2621;
+                    end
+                    3'b011: begin
+                        rngy <= (rngy == 78643) ? 78643 : rngy - 78643; 
+                    end
+                    3'b100: begin
+                        rngy <= (rngy == (1 << 16)) ? (1 << 16) : rngy - (1 << 16);
+                    end
+                endcase
+            end 
+            if (uart_message == 108) begin // l -> add x 
+                case (func_select)
+                    3'b001: begin
+                        rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
+                    end
+                    3'b010: begin
+                        rngx <= (rngx == (50 << 16)) ? (50 << 16) : rngx + (5 << 16);
+                    end
+                    3'b011: begin
+                        rngx <= (rngx > 40960) ? 40960 : rngx + 8192;
+                    end
+                    3'b100: begin
+                        rngx <= (rngx == (1000 << 16)) ? (1000 << 16) : rngx + (5 << 16);
+                    end
                 endcase
             end
         end
