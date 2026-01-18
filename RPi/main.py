@@ -61,6 +61,7 @@ print("(Right) [space] to reset to center")
 try:
     while True:
         key = getch()
+        print(ord(key))
 
         if key == 'q':
             print("Exit requested")

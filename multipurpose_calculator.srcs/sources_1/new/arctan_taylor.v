@@ -44,7 +44,7 @@ module arctan_taylor(
                             INV_17 = 3855,
                             INV_19 = 3449,
                             ZERO_POINT9 = 58982,     // 0.9 * 2^16
-                            RAD_TO_DEG = 3754936;       // 180/pi * 2^16
+                            RAD_TO_DEG = 3755;       // 180/pi * 2^16
     
     parameter IDLE = 0,
               RANGE_CHECK = 1,
@@ -188,7 +188,7 @@ module arctan_taylor(
                 end
                     
                 CONV : begin
-                    angle <= qmul(angle_rad, RAD_TO_DEG);
+                    angle <= qmul(angle_rad, RAD_TO_DEG) * 1000;
                     done <= 1;
                     state <= IDLE;
                 end

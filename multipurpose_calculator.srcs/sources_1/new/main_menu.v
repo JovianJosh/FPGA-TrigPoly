@@ -137,7 +137,8 @@ module main_menu(
               a = 8'b01100001,
               s = 8'b01110011,
               d = 8'b01100100,
-              space = 8'b00100000;
+              space = 8'b00100000,
+              enter = 8'b00001101;
               
     reg [17:0] counter = 0;
     
@@ -183,6 +184,9 @@ module main_menu(
     always @ (posedge basys_clock)
     begin
         prev_is_active <= is_active;
+        if (uart_done && is_active) begin
+            if (uart_message == enter) selected_menu <= current_select;
+        end
         prev_btnC <= debounced_btnC;
         if (~prev_is_active && is_active) begin
             selected_menu <= 0;
