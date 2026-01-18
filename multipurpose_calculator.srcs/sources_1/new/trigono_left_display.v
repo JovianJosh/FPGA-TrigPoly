@@ -41,8 +41,10 @@ module trigono_left_display(
         011: atan,
         100: atan2
     */
-    output reg [63:0] number = 0 // only contain max 8 ascii characters
+    output reg [63:0] number = 0, // only contain max 8 ascii characters
     // divided in the form of [63:56], [55:48], ..., [15:8], [7:0]
+    output reg [63:0] number2 = 0,
+    output reg flag = 1
     );
     
     /* Selection state */
@@ -222,27 +224,44 @@ module trigono_left_display(
     end
     
     reg [3:0] index_to_fill = 0;
+    reg [3:0] index_to_fill2 = 0;
     reg [3:0] op_select = SIN;
     reg [31:0] counter = 0;
     parameter w = 8'b01110111,
               s = 8'b01110011,
-              enter = 8'b00001101;
+              enter = 8'b00001101,
+              a = 97;
     always @ (posedge basys_clock)
     begin
         if (is_active && uart_done) begin
             if (uart_message >= 48 && uart_message <= 57 
                 || uart_message == 46) begin // 0 to 9, and comma 
-                index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
-                case (index_to_fill)
-                    0: number[7:0]   <= uart_message[7:0];
-                    1: number[15:8]  <= uart_message[7:0];
-                    2: number[23:16] <= uart_message[7:0];
-                    3: number[31:24] <= uart_message[7:0];
-                    4: number[39:32] <= uart_message[7:0];
-                    5: number[47:40] <= uart_message[7:0];
-                    6: number[55:48] <= uart_message[7:0];
-                    7: number[63:56] <= uart_message[7:0];
-                endcase
+                if (flag) begin
+                    index_to_fill <= (index_to_fill == 8) ? 8 : index_to_fill + 1;
+                    case (index_to_fill)
+                        0: number[7:0]   <= uart_message[7:0];
+                        1: number[15:8]  <= uart_message[7:0];
+                        2: number[23:16] <= uart_message[7:0];
+                        3: number[31:24] <= uart_message[7:0];
+                        4: number[39:32] <= uart_message[7:0];
+                        5: number[47:40] <= uart_message[7:0];
+                        6: number[55:48] <= uart_message[7:0];
+                        7: number[63:56] <= uart_message[7:0];
+                    endcase
+                end
+                else begin
+                    index_to_fill2 <= (index_to_fill2 == 8) ? 8 : index_to_fill2 + 1;
+                    case (index_to_fill2)
+                        0: number2[7:0]   <= uart_message[7:0];
+                        1: number2[15:8]  <= uart_message[7:0];
+                        2: number2[23:16] <= uart_message[7:0];
+                        3: number2[31:24] <= uart_message[7:0];
+                        4: number2[39:32] <= uart_message[7:0];
+                        5: number2[47:40] <= uart_message[7:0];
+                        6: number2[55:48] <= uart_message[7:0];
+                        7: number2[63:56] <= uart_message[7:0];
+                    endcase
+                end
             end
             if (uart_message == w) begin
                 if (op_select == SIN) op_select <= ATAN2;
@@ -258,18 +277,37 @@ module trigono_left_display(
                 func_select <= op_select + 1;
             end
             
+            if (uart_message == a) begin
+                flag <= !flag;
+            end
+            
             if (uart_message == 8) begin
-                index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
-                case (index_to_fill - 1)
-                    0: number[7:0]   <= 0;
-                    1: number[15:8]  <= 0;
-                    2: number[23:16] <= 0;
-                    3: number[31:24] <= 0;
-                    4: number[39:32] <= 0;
-                    5: number[47:40] <= 0;
-                    6: number[55:48] <= 0;
-                    7: number[63:56] <= 0;
-                endcase
+                if (flag) begin
+                    index_to_fill <= (index_to_fill == 0) ? 0 : index_to_fill - 1;
+                    case (index_to_fill - 1)
+                        0: number[7:0]   <= 0;
+                        1: number[15:8]  <= 0;
+                        2: number[23:16] <= 0;
+                        3: number[31:24] <= 0;
+                        4: number[39:32] <= 0;
+                        5: number[47:40] <= 0;
+                        6: number[55:48] <= 0;
+                        7: number[63:56] <= 0;
+                    endcase
+                end
+                else begin
+                    index_to_fill2 <= (index_to_fill2 == 0) ? 0 : index_to_fill2 - 1;
+                    case (index_to_fill2 - 1)
+                        0: number2[7:0]   <= 0;
+                        1: number2[15:8]  <= 0;
+                        2: number2[23:16] <= 0;
+                        3: number2[31:24] <= 0;
+                        4: number2[39:32] <= 0;
+                        5: number2[47:40] <= 0;
+                        6: number2[55:48] <= 0;
+                        7: number2[63:56] <= 0;
+                    endcase
+                end
             end
         end
         

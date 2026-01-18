@@ -63,13 +63,17 @@ module display_main(
     wire [15:0] trigono_right_oled_colour;
     wire [2:0] trigono_left_func_select;
     wire [63:0] trigono_left_number;
+    wire [63:0] trigono_left_number2;
+    wire trigono_left_flag;
     
     trigono_right_display trigono_right(
         .basys_clock(basys_clock),
         .pixel_index(pixel_index_right),
         .oled_colour(trigono_right_oled_colour),
         .func_select(trigono_left_func_select),
-        .number(trigono_left_number)
+        .number(trigono_left_number),
+        .number2(trigono_left_number2),
+        .flag(trigono_left_flag)
     );
     
     wire [15:0] graphic_right_oled_colour;
@@ -161,6 +165,8 @@ module display_main(
         .exit(exit_flag_trigono_left),
         .func_select(trigono_left_func_select),
         .number(trigono_left_number),
+        .number2(trigono_left_number2),
+        .flag(trigono_left_flag),
         .is_active(is_in_trigono_left),
         .uart_message(uart_message),
         .uart_done(uart_done)

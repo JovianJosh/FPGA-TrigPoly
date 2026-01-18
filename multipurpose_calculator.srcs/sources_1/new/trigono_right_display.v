@@ -31,7 +31,9 @@ module trigono_right_display(
         011: atan,
         100: atan2
     */
+    input flag, // 1 -> x, 0 -> y
     input [63:0] number,
+    input [63:0] number2,
     output reg [15:0] oled_colour = 16'b00000_000000_00000
     );
     
@@ -72,6 +74,12 @@ module trigono_right_display(
         .result(number_in_q16_16)
     );
     
+//    wire [31:0] number_in_q16_16_2;
+//    ascii_to_q16_16 ascii_to_q16_16_2_instance(
+//        .number(number2),
+//        .result(number_in_q16_16_2)
+//    );
+    
     // 2. Fit in the number q16_0 to:
     // a. sin_taylor
     wire [31:0] sin_result;
@@ -105,13 +113,33 @@ module trigono_right_display(
     wire arctan_sign, arctan_flag;
     arctan_taylor arctan_instance(
         .clk(clk_25mhz),
-        .rst(cos_rst),
+        .rst(arctan_rst),
         .start(1),
         .x(number_in_q16_16),
         .abs_angle(arctan_result),
         .negative(arctan_sign),
         .done(arctan_flag)
     );
+    
+//    wire [31:0] atan2_result;
+//    wire atan2_rst = 0;
+//    wire atan2_sign, atan2_flag;
+//    atan2_taylor atan2_instance(
+//        .clk(clk_25mhz),
+//        .rst(atan2_rst),
+//        .start(1),
+//        .x(number_in_q16_16),
+//        .y(number_in_q16_16_2),
+//        .abs_angle(atan2_result),
+//        .negative(atan2_sign),
+//        .done(atan2_flag)
+//    );
+    
+//    wire [63:0] atan2_ascii_result;
+//    q16_16_to_ascii q16_16_to_ascii_instance_atan2(
+//        .value(atan2_result),
+//        .ascii_out(atan2_ascii_result)
+//    );
     
     // 3. Convert the result to ascii:
     // a. sin
@@ -216,6 +244,15 @@ module trigono_right_display(
         out[3][8] <= number[47:40];
         out[3][9] <= number[55:48];
         out[3][10] <= number[63:56];
+        
+        out[4][3] <= number2[7:0];
+        out[4][4] <= number2[15:8];
+        out[4][5] <= number2[23:16];
+        out[4][6] <= number2[31:24];
+        out[4][7] <= number2[39:32];
+        out[4][8] <= number2[47:40];
+        out[4][9] <= number2[55:48];
+        out[4][10] <= number2[63:56];
     end
     
     always @ (posedge basys_clock)
@@ -263,6 +300,20 @@ module trigono_right_display(
                     out[6][10] <= arctan_ascii_result[7:0];
                end
             end
+//            3'b100: begin
+//                if (atan2_flag) begin
+//                    if (atan2_sign) begin out[6][2] <= 45; end
+//                    else begin out[6][2] <= 43; end
+//                    out[6][3] <= atan2_ascii_result[63:56];
+//                    out[6][4] <= atan2_ascii_result[55:48];
+//                    out[6][5] <= atan2_ascii_result[47:40];
+//                    out[6][6] <= atan2_ascii_result[39:32];
+//                    out[6][7] <= atan2_ascii_result[31:24];
+//                    out[6][8] <= atan2_ascii_result[23:16];
+//                    out[6][9] <= atan2_ascii_result[15:8];
+//                    out[6][10] <= atan2_ascii_result[7:0];
+//               end
+//            end
             default: begin
                 out[6][2] <= 0;
                 out[6][3] <= 0;
@@ -287,7 +338,15 @@ module trigono_right_display(
     
     always @(posedge clk_25mhz) begin
         if (is_on_bit) begin
-            oled_colour <= 16'b11111_111111_11111;
+            if (flag && grid_row_idx == 3) begin
+                oled_colour <= 16'b11111_101001_00000;
+            end
+            else if (!flag && grid_row_idx == 4) begin
+                oled_colour <= 16'b11111_101001_00000;
+            end
+            else begin
+                oled_colour <= 16'b11111_111111_11111;
+            end
         end
         else begin
             oled_colour <= 16'b00000_000000_00000;
